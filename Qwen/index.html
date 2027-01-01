@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ШАМАТЫ — мем-шахматы с картами</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  html,body{background:#312e2b}
+  body{color:#e8e6e3;font-family:"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:18px 14px 40px}
+  .app{width:100%;max-width:1040px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .logo{width:46px;height:46px;border-radius:8px;background:#81b64c;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #5d8a34}
+  .title{font-size:24px;font-weight:800;letter-spacing:1px;color:#fff;line-height:1.1}
+  .subtitle{font-size:12px;color:#a3a2a0;margin-top:2px}
+  .layout-btn{background:#3a3835;color:#fff;border:1px solid #55524f;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:800;cursor:pointer;margin-left:auto}
+  .layout-btn:hover{border-color:#81b64c}
+  main{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+  .board-area{display:flex;gap:10px;align-items:flex-start}
+  .eval-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .eval-bar{position:relative;width:22px;height:560px;background:#1e1c1a;border-radius:6px;overflow:hidden;border:1px solid #3a3835}
+  .eval-white{position:absolute;bottom:0;left:0;right:0;background:#f0f0f0;height:50%;transition:height .25s}
+  .eval-black{position:absolute;top:0;left:0;right:0;background:#403d39;height:50%;transition:height .25s}
+  .eval-num{font-size:12px;font-weight:800;color:#f5f682;width:44px;text-align:center}
+  .board-col{display:flex;flex-direction:column;gap:10px;align-items:center}
+  canvas{display:block;border-radius:4px;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.5);touch-action:none;background:#312e2b}
+  .status{width:560px;max-width:100%;background:#262421;border:1px solid #3d3a37;border-radius:8px;padding:10px 14px;font-size:14px;text-align:center;color:#e8e6e3;min-height:42px}
+  .panel{width:360px;flex-shrink:0;background:#262421;border:1px solid #3a3835;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:9px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .turn{background:#3a3835;color:#f5f682;font-weight:800;font-size:12px;letter-spacing:.6px;padding:5px 10px;border-radius:6px}
+  .turn.enemy{color:#ff9c9c}
+  .enemy-hand{font-size:12px;color:#a3a2a0}
+  .chat{background:#1e1c1a;border-radius:6px;padding:7px 9px;height:74px;overflow-y:auto;font-size:11.5px;color:#c9c7c4;display:flex;flex-direction:column;gap:3px}
+  .chat-msg{line-height:1.25}
+  .hand-title{font-size:12px;font-weight:800;letter-spacing:1.2px;color:#a3a2a0;margin-top:2px}
+  .hand-title span{font-weight:600;letter-spacing:0;color:#7d7b78}
+  .black-hand-section{display:flex;flex-direction:column;gap:6px;border:1px solid #55524f;border-radius:8px;padding:8px;background:#211f1d}
+  .black-hand-section.hidden{display:none}
+  .black-hand-section .hand-title{color:#ff9c9c}
+  .choice-box{display:flex;flex-direction:column;gap:5px}
+  .choice-box.hidden{display:none}
+  .choice-btn{background:#3a3835;border:1px solid #55524f;color:#fff;padding:7px 9px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;text-align:left}
+  .choice-btn:hover:not(:disabled){border-color:#81b64c;background:#44413d}
+  .choice-btn:disabled{opacity:.4;cursor:not-allowed}
+  .cards{display:flex;flex-direction:column;gap:8px;min-height:120px}
+  .empty{font-size:13px;color:#7d7b78;padding:18px 6px;text-align:center}
+  .card{display:flex;gap:10px;align-items:center;background:#3a3835;border:2px solid transparent;border-radius:8px;padding:8px 10px;cursor:pointer;transition:.12s;position:relative}
+  .card:hover:not(.disabled){border-color:#81b64c;transform:translateY(-1px)}
+  .card.selected{border-color:#f5f682;box-shadow:0 0 0 2px rgba(245,246,130,.22)}
+  .card.disabled{opacity:.78;cursor:not-allowed}
+  .card-img-wrap{width:54px;height:54px;border-radius:6px;flex-shrink:0;background:#1e1c1a;display:flex;align-items:center;justify-content:center;font-size:32px;border:1px solid #55524f}
+  .card-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .card-title{font-size:12.5px;font-weight:800;color:#fff;line-height:1.15}
+  .card-desc{font-size:11px;color:#b8b6b3;line-height:1.25}
+  .end-turn{background:#3a3835;color:#fff;border:1px solid #55524f;border-radius:8px;padding:9px;font-size:13px;font-weight:800;cursor:pointer}
+  .end-turn:hover:not(:disabled){border-color:#81b64c}
+  .end-turn:disabled{opacity:.4;cursor:not-allowed}
+  .log{background:#1e1c1a;border-radius:6px;padding:7px 9px;font-size:11.5px;color:#a3a2a0;min-height:40px;line-height:1.35}
+  .bottom-row{display:flex;gap:8px}
+  .restart{flex:1;background:#81b64c;color:#fff;border:none;border-bottom:4px solid #5d8a34;border-radius:8px;padding:10px;font-size:14px;font-weight:800;cursor:pointer}
+  .restart:hover{background:#95c95a}
+  .restart:active{transform:translateY(2px);border-bottom-width:2px}
+  .menu-btn{background:#3a3835;color:#fff;border:1px solid #55524f;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:800;cursor:pointer}
+  .menu-btn:hover{border-color:#81b64c}
+  .mute{width:46px;background:#3a3835;color:#fff;border:1px solid #55524f;border-radius:8px;font-size:16px;cursor:pointer}
+  .mute.active,.phone-controls button.active{background:#81b64c;color:#1a1a1a;border-color:#81b64c}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;z-index:50}
+  .overlay.hidden{display:none}
+  .modal{background:#262421;border:1px solid #3a3835;border-radius:12px;padding:26px 30px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);max-width:92vw}
+  .modal h2{font-size:30px;color:#f5f682;margin-bottom:8px}
+  .modal p{font-size:14px;color:#a3a2a0;margin-bottom:18px}
+  .modal button.main{background:#81b64c;color:#fff;border:none;border-bottom:4px solid #5d8a34;border-radius:8px;padding:11px 24px;font-size:15px;font-weight:800;cursor:pointer}
+  .modal button.main:hover{background:#95c95a}
+  .menu-row{display:flex;flex-direction:column;gap:6px;margin:10px 0;text-align:left}
+  .menu-label{font-size:11px;letter-spacing:1.2px;color:#a3a2a0;font-weight:800}
+  .menu-btns{display:flex;gap:8px}
+  .opt{flex:1;background:#3a3835;border:2px solid #55524f;color:#ddd;border-radius:8px;padding:9px;font-weight:700;cursor:pointer;font-size:12.5px}
+  .opt.active{border-color:#81b64c;background:#2c3a22;color:#fff}
+  .menu-hint{font-size:11px;color:#7d7b78;margin-top:6px;max-width:300px;line-height:1.35}
+
+  .phone-hand{display:none}
+  .phone-controls{display:none}
+  .phone-log{display:none}
+
+  body.phone-mode .app{max-width:100%;padding:0}
+  body.phone-mode header{padding:6px 4px;margin-bottom:6px;gap:8px}
+  body.phone-mode .title{font-size:18px}
+  body.phone-mode .subtitle{display:none}
+  body.phone-mode main{flex-direction:column;align-items:center}
+  body.phone-mode .panel{display:none}
+  body.phone-mode .eval-wrap{display:none}
+  body.phone-mode .board-area{flex-direction:column;align-items:center;width:100%}
+  body.phone-mode .board-col{width:100%;gap:5px}
+  body.phone-mode canvas{width:min(94vw,500px);height:auto}
+  body.phone-mode .status{width:min(94vw,500px);font-size:12px;padding:6px 8px;min-height:34px}
+  body.phone-mode .phone-hand{display:flex}
+  body.phone-mode .phone-controls{display:flex}
+  body.phone-mode .phone-log{display:block}
+
+  .phone-hand{width:min(94vw,500px);gap:6px;justify-content:center;margin:4px 0}
+  .pcard{flex:1;max-width:31%;background:#3a3835;border:2px solid transparent;border-radius:8px;padding:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:74px;position:relative}
+  .pcard .pcard-pic{width:38px;height:38px;border-radius:5px;background:#1e1c1a;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;border:1px solid #55524f}
+  .pcard .pcard-title{font-size:9px;font-weight:800;text-align:center;line-height:1.05;color:#fff;word-break:break-word}
+  .pcard.selected{border-color:#f5f682;box-shadow:0 0 0 2px rgba(245,246,130,.22)}
+  .pcard.disabled{opacity:.78;cursor:not-allowed}
+  .pcard.back{background:#2a2826;border:2px dashed #55524f;display:flex;align-items:center;justify-content:center;color:#7d7b78;font-size:22px;cursor:default}
+  .pcard.empty{background:transparent;border:2px dashed #3a3835;color:#55524f;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:default}
+  .phone-controls{width:min(94vw,500px);gap:8px;justify-content:center;margin:4px 0}
+  .phone-controls button{flex:1;background:#3a3835;color:#fff;border:1px solid #55524f;border-radius:8px;padding:10px 6px;font-size:12px;font-weight:800;cursor:pointer}
+  .phone-controls button:disabled{opacity:.4}
+  .phone-log{width:min(94vw,500px);background:#1e1c1a;border-radius:6px;padding:6px 8px;font-size:11px;color:#a3a2a0;line-height:1.3;min-height:32px;margin-bottom:6px}
+  .phone-hand.top .pcard{transform:rotate(180deg)}
+  #phoneChoice{display:none}
+  body:not(.phone-mode) #phoneChoice{display:none!important}
+  body.phone-mode #phoneChoice{display:flex;width:min(94vw,500px)}
+  #phoneChoice.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">♞</div>
+    <div>
+      <div class="title">ШАМАТЫ</div>
+      <div class="subtitle">мем-шахматы · 15 карт · 1 карта + 1 ход · бот / 2 игрока · карты каждый ход или волнами</div>
+    </div>
+    <button class="layout-btn" id="layoutBtn" onclick="toggleLayout()">💻 Ноутбук</button>
+  </header>
+
+  <main>
+    <div class="board-area">
+      <div class="eval-wrap">
+        <div class="eval-bar">
+          <div class="eval-black" id="evalBlack"></div>
+          <div class="eval-white" id="evalWhite"></div>
+        </div>
+        <div class="eval-num" id="evalNum">0.0</div>
+      </div>
+      <div class="board-col">
+        <div class="phone-hand top" id="phoneTopHand"></div>
+        <canvas id="board"></canvas>
+        <div class="status" id="status">Твой ход.</div>
+        <div id="phoneChoice" class="choice-box hidden"></div>
+        <div class="phone-hand bottom" id="phoneBottomHand"></div>
+        <div class="phone-controls" id="phoneControls">
+          <button id="pcMenuBtn" onclick="openMenu()">☰ Меню</button>
+          <button id="pcEndBtn" onclick="endPlayerTurn()">▶ Завершить</button>
+          <button id="pcArrowBtn" onclick="toggleArrowMode()">✏️</button>
+          <button id="pcMuteBtn" onclick="toggleMute()">🔊</button>
+        </div>
+        <div class="phone-log" id="phoneLog"></div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <div class="turn" id="turnDisplay">ХОД: ВЫ</div>
+        <div class="enemy-hand" id="enemyHandInfo">—</div>
+      </div>
+      <div class="chat" id="chat"></div>
+      <div class="black-hand-section hidden" id="blackHandSection">
+        <div class="hand-title" id="blackHandTitle">РУКА: ЧЁРНЫЕ <span id="blackHandSub"></span></div>
+        <div class="cards" id="cardsContainerBlack"></div>
+      </div>
+      <div class="hand-title" id="handTitle">ТВОЯ РУКА <span id="handSub"></span></div>
+      <div id="choiceBox" class="choice-box hidden"></div>
+      <div class="cards" id="cardsContainer"></div>
+      <button class="end-turn" id="endTurnBtn">Завершить ход</button>
+      <div class="log" id="log">Партия началась.</div>
+      <div class="bottom-row">
+        <button class="restart" onclick="restartGame()">Заново</button>
+        <button class="menu-btn" onclick="openMenu()">Меню</button>
+        <button class="mute" id="arrowBtn" onclick="toggleArrowMode()" title="Рисовать стрелки">✏️</button>
+        <button class="mute" id="muteBtn" onclick="toggleMute()">🔊</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="modal">
+    <h2 id="overlayTitle">ПОБЕДА!</h2>
+    <p id="overlaySub">Носитель Короны повержен.</p>
+    <button class="main" onclick="restartGame()">В бой снова</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="menuOverlay">
+  <div class="modal">
+    <h2>ШАМАТЫ</h2>
+    <p>Выбери режим</p>
+    <div class="menu-row">
+      <div class="menu-label">СОПЕРНИК</div>
+      <div class="menu-btns">
+        <button class="opt active" id="optBot" onclick="setMenu('opponent','bot')">🤖 Бот</button>
+        <button class="opt" id="optHot" onclick="setMenu('opponent','hotseat')">👥 2 игрока</button>
+      </div>
+    </div>
+    <div class="menu-row">
+      <div class="menu-label">СТОРОНА (ПРОТИВ БОТА)</div>
+      <div class="menu-btns">
+        <button class="opt active" id="optWhite" onclick="setMenu('side','w')">♔ Белые</button>
+        <button class="opt" id="optBlack" onclick="setMenu('side','b')">♚ Чёрные</button>
+      </div>
+    </div>
+    <div class="menu-row">
+      <div class="menu-label">КАРТЫ</div>
+      <div class="menu-btns">
+        <button class="opt active" id="optEvery" onclick="setMenu('cards','every')">⚡ Каждый ход</button>
+        <button class="opt" id="optWave" onclick="setMenu('cards','wave')">🕐 Волнами</button>
+      </div>
+    </div>
+    <div class="menu-row">
+      <div class="menu-label">ВИД САЙТА</div>
+      <div class="menu-btns">
+        <button class="opt" id="optLaptop" onclick="setLayout('laptop')">💻 Ноутбук</button>
+        <button class="opt" id="optPhone" onclick="setLayout('phone')">📱 Телефон</button>
+      </div>
+    </div>
+    <p class="menu-hint" id="menuHint"></p>
+    <button class="main" onclick="startFromMenu()">Начать игру</button>
+  </div>
+</div>
+
+<script>
+/* ============================== КОНСТАНТЫ ============================== */
+const SIZE=8, CELL=70;
+const canvas=document.getElementById('board');
+canvas.width=SIZE*CELL; canvas.height=SIZE*CELL;
+const ctx=canvas.getContext('2d');
+
+const KNIGHT_STEPS=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+const KING_STEPS=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+const ORTHO=[[0,-1],[0,1],[-1,0],[1,0]];
+const DIAG=[[-1,-1],[1,-1],[-1,1],[1,1]];
+
+const VAL={P:100,N:320,B:330,R:500,Q:900,K:0,A:320};
+const COST={P:1,N:3,B:3,R:5,Q:9,K:0,A:3};
+const INF=1e9;
+
+const PST={
+  P:[0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+  N:[-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+  B:[-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+  R:[0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+  Q:[-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+  K:[-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
+};
+
+const SYM={
+  w:{K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',A:'♘'},
+  b:{K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟',A:'♞'}
+};
+
+const CARD_DEFS={
+  sakrifice:{id:'sakrifice',title:'SACRIFICE THE ROOK!!',desc:'Леви Розман: ладья летит сквозь свои фигуры и взрывается плюсом (крестом), снося всё в плюсе, кроме Короны и щитов.',imgKey:'lev',fallback:'🤨'},
+  vitti:{id:'vitti',title:'ALIEN GAMBIT',desc:'Witty is an alien: конь телепортируется на пустую клетку (нельзя телепортироваться так, чтобы сразу давать шах Короне), получает щит и остаётся инопланетным конём.',imgKey:'vitti',fallback:'👽'},
+  chingis:{id:'chingis',title:'ГАМБИТ ЧИНГИСХАНА',desc:'Монгольская орда: выбери до 3 пустых клеток на своей половине — там появятся кони.',fallback:'🏹'},
+  peter:{id:'peter',title:'ДЕБЮТ ПЕТРА I',desc:'Передаёт Корону любой твоей фигуре. Старый король становится обычной фигурой, но может рокироваться, если не двигался.',fallback:'👑'},
+  fischer:{id:'fischer',title:'I HATE CHESS',desc:'Бобби Фишер: I ATE CHESS (свесть фигуру врага без Короны и щита) или I MAKE CHESS (создать фигуру на своей половине за очки захваченного материала).',fallback:'♟️'},
+  paralysis:{id:'paralysis',title:'ДЕБЮТ ПАРАЛИЧА',desc:'«Меня парализовало»: фигура врага (без Короны) замирает на 2 хода.',fallback:'🧊'},
+  fried:{id:'fried',title:'ЖАРЕНАЯ ПЕЧЁНКА',desc:'Fried Liver: поджигает зону 2×2 на половине врага. Всё, что там останется к концу его хода, сгорит.',fallback:'🔥'},
+  enpassant:{id:'enpassant',title:'ГУГЛИ EN PASSANT',desc:'Holy Hell: твоя пешка срубает любую соседнюю фигуру врага (сбоку или спереди). Кирпич прилагается.',fallback:'🧱'},
+  bongcloud:{id:'bongcloud',title:'BONGCLOUD',desc:'Носитель Короны шагает на 1 клетку вперёд, а все твои пешки получают щит на 1 ход.',fallback:'💨'},
+  russianCastle:{id:'russianCastle',title:'РОКИРОВКА ПО-РУССКИ',desc:'Меняет местами любую твою ладью и любую другую твою фигуру в любой точке доски, даже через фигуры.',fallback:'🇷🇺'},
+  chatgpt:{id:'chatgpt',title:'CHATGPT, СДЕЛАЙ ХОД',desc:'ИИ делает нелегальный ход: твоя случайная фигура телепортируется и срубает самую дорогую незащищённую фигуру врага.',fallback:'🤖'},
+  tal:{id:'tal',title:'ЖЕРТВА ТАЛЯ',desc:'Михаил Таль: удаляешь любую свою фигуру (кроме Короны) и получаешь второй ход подряд.',fallback:'🧙'},
+  blunder:{id:'blunder',title:'ЭТО БЛАНДЕР (??)',desc:'Проклинает случайную фигуру врага: как только он ею походит, она спотыкается и исчезает.',fallback:'❓'},
+  magnus:{id:'magnus',title:'МАГНУС ОПОЗДАЛ',desc:'Магнус Карлсен: сжигает случайную карту в руке бота и превращает твою пешку в Коня.',fallback:'⏰'},
+  tornAce:{id:'tornAce',title:'ДЕБЮТ РВАНОГО ТУЗА',desc:'Выбери фигуру врага (без Короны и щита): она рвётся и становится пешкой. Если уже пешка — исчезает.',fallback:'🃏'}
+};
+const CARD_IDS=Object.keys(CARD_DEFS);
+
+/* ============================== ТЕКСТУРЫ ФИГУР ============================== */
+const PIECE_URLS = {
+  w: { K: 'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg', Q: 'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg', R: 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg', B: 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg', N: 'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg', P: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg' },
+  b: { K: 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg', Q: 'https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg', R: 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg', B: 'https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg', N: 'https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg', P: 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg' }
+};
+const MEME_PIECE_URLS = { 'wpk': 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg', 'bpk': 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg' };
+const PIECE_IMG = {};
+function loadPieceImg(key, src) {
+  const img = new Image();
+  img.onload = () => { PIECE_IMG[key] = { img, ok: true }; };
+  img.onerror = () => { PIECE_IMG[key] = { ok: false }; };
+  img.src = src;
+}
+for (const c of ['w', 'b']) for (const t of ['K', 'Q', 'R', 'B', 'N', 'P']) loadPieceImg(`${c}${t}`, PIECE_URLS[c][t]);
+loadPieceImg('wpk', MEME_PIECE_URLS.wpk);
+loadPieceImg('bpk', MEME_PIECE_URLS.bpk);
+
+function getPieceSrc(p) {
+  if (p.variant === 'torn' && p.t === 'P') return p.c === 'w' ? 'wpk' : 'bpk';
+  if (p.variant === 'made' || p.variant === 'alien' || p.t === 'A') return `${p.c}N`;
+  return `${p.c}${p.t}`;
+}
+function drawPieceSprite(p, cx, cy) {
+  const key = getPieceSrc(p);
+  const data = PIECE_IMG[key];
+  if (data && data.ok && data.img.complete && data.img.naturalWidth > 0) {
+    ctx.drawImage(data.img, cx - 29, cy - 29, 58, 58);
+    return true;
+  }
+  return false;
+}
+
+/* ============================== СОСТОЯНИЕ ============================== */
+let cfg={opponent:'bot',cards:'every',layout:(window.innerWidth<760?'phone':'laptop'),side:'w'};
+let menuSel={opponent:'bot',cards:'every',side:'w'};
+let turnColor='w';
+let hands={w:[],b:[]};
+let decks={w:[],b:[]};
+let personalTurns={w:0,b:0};
+let capturedBudget={w:0,b:0};
+let board=[];
+let cardUsed=false, moveUsed=false;
+let selected=null, validMoves=[], pending=null, promoPending=null;
+let lastMove=null, lastMoveQuality=null, ep=null, burns=[];
+let gameOver=true;
+let particles=[], texts=[];
+let arrows=[], arrowDraw=null, arrowMode=false, suppressClick=false;
+let runId=0;
+let chatMessages=[];
+let evalScore=0, evalDisplay=0;
+let muted=false;
+let audioCtx=null;
+let logText='Партия началась.';
+
+const IMAGES={ lev: { fallback: '🤨' }, vitti: { fallback: '👽' } };
+
+/* ============================== УТИЛИТЫ ============================== */
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+function cloneBoard(b){return b.map(p=>p?{...p}:null);}
+function other(c){return c==='w'?'b':'w';}
+function colorName(c){return c==='w'?'Белые':'Чёрные';}
+function newPiece(t,c,crown){return {t,c,crown:!!crown,shield:0,frozen:0,sleep:0,moved:false,curse:false,variant:null};}
+function pieceCost(p){if(!p) return 0; return COST[p.t]||0;}
+function playerColor(){return cfg.opponent==='bot'?cfg.side:'w';}
+function botColor(){return other(playerColor());}
+function bottomColor(){return cfg.opponent==='bot'?playerColor():'w';}
+function topColor(){return other(bottomColor());}
+function findCrown(b,c){for(let i=0;i<64;i++){const p=b[i];if(p&&p.c===c&&p.crown)return i;}return -1;}
+function findPieces(b,c,t){const res=[];for(let i=0;i<64;i++){const p=b[i];if(p&&p.c===c&&p.t===t)res.push(i);}return res;}
+function nonCrownPieces(b,c){const res=[];for(let i=0;i<64;i++){const p=b[i];if(p&&p.c===c&&!p.crown)res.push(i);}return res;}
+function emptyCells(b){const res=[];for(let i=0;i<64;i++)if(!b[i])res.push(i);return res;}
+function isOwnHalf(idx,color){const y=idx>>3;return color==='w'?y>=4:y<=3;}
+function emptyOwnHalf(b,color){const res=[];for(let i=0;i<64;i++)if(!b[i]&&isOwnHalf(i,color))res.push(i);return res;}
+function nearCrown(b,idx,crownColor){const c=findCrown(b,crownColor);if(c<0) return false;const cx=c&7, cy=c>>3, x=idx&7, y=idx>>3;return Math.max(Math.abs(cx-x),Math.abs(cy-y))<=1;}
+function knightAttacksSquare(from,to){const dx=Math.abs((from&7)-(to&7));const dy=Math.abs((from>>3)-(to>>3));return (dx===1&&dy===2)||(dx===2&&dy===1);}
+function isVittiDest(b,color,dest){if(b[dest]) return false;const enemy=other(color);const ec=findCrown(b,enemy);if(ec>=0 && knightAttacksSquare(dest,ec)) return false;return true;}
+function isMakeDest(b,color,dest){if(b[dest]) return false;if(!isOwnHalf(dest,color)) return false;const enemy=other(color);if(nearCrown(b,dest,enemy)) return false;return true;}
+function boardFlipped(){return cfg.opponent==='bot' && playerColor()==='b';}
+function sqScreen(i){const x=i&7, y=i>>3;const flip=boardFlipped();const sx=flip?7-x:x;const sy=flip?7-y:y;return {sx,sy,x:sx*CELL,y:sy*CELL,cx:sx*CELL+CELL/2,cy:sy*CELL+CELL/2};}
+function idxCenter(i){const s=sqScreen(i);return {x:s.cx,y:s.cy};}
+function pstValue(type,color,idx){const table=PST[type]||PST.N;const x=idx&7,y=idx>>3;const pi=color==='w'?idx:(7-y)*8+x;return table[pi];}
+function plural(n,a,b,c){const n10=n%10,n100=n%100;if(n10===1&&n100!==11)return a;if(n10>=2&&n10<=4&&(n100<10||n100>=20))return b;return c;}
+
+/* ============================== ДОСКА ============================== */
+function initBoard(){
+  board=Array(64).fill(null);
+  const back=['R','N','B','Q','K','B','N','R'];
+  for(let x=0;x<8;x++) board[x]=newPiece(back[x],'b',back[x]==='K');
+  for(let x=0;x<8;x++) board[8+x]=newPiece('P','b');
+  for(let x=0;x<8;x++) board[48+x]=newPiece('P','w');
+  for(let x=0;x<8;x++) board[56+x]=newPiece(back[x],'w',back[x]==='K');
+}
+
+/* ============================== АТАКИ И ХОДЫ ============================== */
+function isAttacked(b,sq,by){
+  const x=sq&7,y=sq>>3;
+  const py=by==='w'?y+1:y-1;
+  if(py>=0&&py<8){for(const dx of [-1,1]){const nx=x+dx;if(nx>=0&&nx<8){const p=b[py*8+nx];if(p&&p.c===by&&p.t==='P'&&!(p.frozen>0)&&!(p.sleep>0))return true;}}}
+  for(const [dx,dy] of KNIGHT_STEPS){const nx=x+dx,ny=y+dy;if(nx<0||nx>=8||ny<0||ny>=8)continue;const p=b[ny*8+nx];if(p&&p.c===by&&(p.t==='N'||p.t==='A')&&!(p.frozen>0)&&!(p.sleep>0))return true;}
+  for(const [dx,dy] of KING_STEPS){const nx=x+dx,ny=y+dy;if(nx<0||nx>=8||ny<0||ny>=8)continue;const p=b[ny*8+nx];if(p&&p.c===by&&p.t==='K'&&!(p.frozen>0)&&!(p.sleep>0))return true;}
+  for(const [dx,dy] of ORTHO){let nx=x+dx,ny=y+dy;while(nx>=0&&nx<8&&ny>=0&&ny<8){const p=b[ny*8+nx];if(p){if(p.c===by&&(p.t==='R'||p.t==='Q')&&!(p.frozen>0)&&!(p.sleep>0))return true;break;}nx+=dx;ny+=dy;}}
+  for(const [dx,dy] of DIAG){let nx=x+dx,ny=y+dy;while(nx>=0&&nx<8&&ny>=0&&ny<8){const p=b[ny*8+nx];if(p){if(p.c===by&&(p.t==='B'||p.t==='Q')&&!(p.frozen>0)&&!(p.sleep>0))return true;break;}nx+=dx;ny+=dy;}}
+  return false;
+}
+function isCrownAttacked(b,color){const idx=findCrown(b,color);if(idx<0)return false;return isAttacked(b,idx,other(color));}
+
+function slide(b,moves,i,x,y,dirs,color){
+  for(const [dx,dy] of dirs){let nx=x+dx,ny=y+dy;while(nx>=0&&nx<8&&ny>=0&&ny<8){const ni=ny*8+nx;const t=b[ni];if(!t) moves.push({from:i,to:ni});else{if(t.c!==color&&!(t.shield>0)) moves.push({from:i,to:ni});break;}nx+=dx;ny+=dy;}}
+}
+function pseudoMoves(b,color,opts){
+  opts=opts||{};const moves=[];
+  for(let i=0;i<64;i++){
+    const p=b[i];if(!p||p.c!==color||p.frozen>0||p.sleep>0)continue;
+    const x=i&7,y=i>>3;
+    if(p.t==='P'){
+      const dir=color==='w'?-1:1;const ny=y+dir;
+      if(ny>=0&&ny<8){
+        const fi=ny*8+x;
+        if(!b[fi]){if(ny===0||ny===7) moves.push({from:i,to:fi,promo:'Q'});else moves.push({from:i,to:fi});const startY=color==='w'?6:1;if(y===startY){const ti=(y+2*dir)*8+x;if(!b[ti]) moves.push({from:i,to:ti,double:true});}}
+        for(const dx of [-1,1]){const nx=x+dx;if(nx<0||nx>=8)continue;const ci=ny*8+nx;const t=b[ci];if(t&&t.c!==color&&!(t.shield>0)){if(ny===0||ny===7) moves.push({from:i,to:ci,promo:'Q'});else moves.push({from:i,to:ci});}}
+      }
+      if(opts.ep&&opts.ep.by!==color){const e=opts.ep;if((e.target>>3)===y&&Math.abs((e.target&7)-x)===1){const tp=b[e.pawnSq];if(tp&&tp.c!==color&&!(tp.shield>0)){moves.push({from:i,to:e.target,ep:true,epPawn:e.pawnSq});}}}
+    }
+    else if(p.t==='N'||p.t==='A'){for(const [dx,dy] of KNIGHT_STEPS){const nx=x+dx,ny=y+dy;if(nx<0||nx>=8||ny<0||ny>=8)continue;const ni=ny*8+nx;const t=b[ni];if(!t||(t.c!==color&&!(t.shield>0))) moves.push({from:i,to:ni});}}
+    else if(p.t==='B') slide(b,moves,i,x,y,DIAG,color);
+    else if(p.t==='R') slide(b,moves,i,x,y,ORTHO,color);
+    else if(p.t==='Q'){ slide(b,moves,i,x,y,DIAG,color); slide(b,moves,i,x,y,ORTHO,color); }
+    else if(p.t==='K'){
+      for(const [dx,dy] of KING_STEPS){const nx=x+dx,ny=y+dy;if(nx<0||nx>=8||ny<0||ny>=8)continue;const ni=ny*8+nx;const t=b[ni];if(!t||(t.c!==color&&!(t.shield>0))) moves.push({from:i,to:ni});}
+      if(opts.castling&&!p.moved){const rank=color==='w'?7:0;if(y===rank&&x===4){const rk=b[rank*8+7];if(rk&&rk.c===color&&rk.t==='R'&&!rk.moved&&!b[rank*8+5]&&!b[rank*8+6]){if(!isAttacked(b,i,other(color))&&!isAttacked(b,rank*8+5,other(color))&&!isAttacked(b,rank*8+6,other(color))){moves.push({from:i,to:rank*8+6,castle:'K'});}}const rq=b[rank*8];if(rq&&rq.c===color&&rq.t==='R'&&!rq.moved&&!b[rank*8+1]&&!b[rank*8+2]&&!b[rank*8+3]){if(!isAttacked(b,i,other(color))&&!isAttacked(b,rank*8+3,other(color))&&!isAttacked(b,rank*8+2,other(color))){moves.push({from:i,to:rank*8+2,castle:'Q'});}}}}
+    }
+  }
+  return moves;
+}
+
+function makeMove(b,m){
+  const p=b[m.from];
+  const info={from:m.from,to:m.to,captured:b[m.to],piece:p,castle:m.castle,promo:m.promo,ep:m.ep,epPawn:m.epPawn,prevMoved:p.moved,prevT:p.t,rook:null,prevRookMoved:false,curseVanished:false};
+  if(m.ep){info.captured=b[m.epPawn];b[m.to]=p; b[m.from]=null; b[m.epPawn]=null;}
+  else if(m.castle){const rank=m.from>>3;b[m.to]=p; b[m.from]=null;if(m.castle==='K'){const r=b[rank*8+7];info.rook=r; info.prevRookMoved=r.moved;b[rank*8+5]=r; b[rank*8+7]=null; r.moved=true;}else{const r=b[rank*8];info.rook=r; info.prevRookMoved=r.moved;b[rank*8+3]=r; b[rank*8]=null; r.moved=true;}}
+  else{b[m.to]=p; b[m.from]=null;}
+  p.moved=true;if(m.promo) p.t=m.promo;if(p.curse){b[m.to]=null; info.curseVanished=true;}
+  return info;
+}
+function undoMove(b,info){
+  if(info.ep){b[info.epPawn]=info.captured;b[info.to]=null;b[info.from]=info.piece;}
+  else{b[info.to]=info.captured;b[info.from]=info.piece;}
+  if(info.castle){const rank=info.from>>3;if(info.castle==='K'){b[rank*8+7]=info.rook; b[rank*8+5]=null;}else{b[rank*8]=info.rook; b[rank*8+3]=null;}info.rook.moved=info.prevRookMoved;}
+  info.piece.moved=info.prevMoved;info.piece.t=info.prevT;
+}
+
+function legalMoves(b,color,epArg){
+  const pseudo=pseudoMoves(b,color,{castling:true,ep:epArg});const res=[];
+  for(const m of pseudo){const info=makeMove(b,m);const capturedCrown=!!(info.captured&&info.captured.crown);const bad=isCrownAttacked(b,color);undoMove(b,info);m.bad = bad && !capturedCrown;res.push(m);}
+  return res;
+}
+
+/* ============================== ОЦЕНКА И КАЧЕСТВО ХОДА ============================== */
+function evaluate(b){
+  let score=0;
+  for(let i=0;i<64;i++){const p=b[i];if(!p)continue;let v=VAL[p.t]+pstValue(p.t,p.c,i);if(p.shield>0) v+=15;if(p.frozen>0) v-=40;if(p.sleep>0) v-=30;if(p.curse) v-=30;score+=p.c==='w'?v:-v;}
+  const wc=findCrown(b,'w');const bc=findCrown(b,'b');
+  if(wc>=0&&isAttacked(b,wc,'b')) score-=2500;
+  if(bc>=0&&isAttacked(b,bc,'w')) score+=2500;
+  return score;
+}
+function getMoveQuality(scoreBefore, scoreAfter, movingColor) {
+  const diff = (scoreAfter - scoreBefore) * (movingColor === 'w' ? 1 : -1);
+  if (diff > 150) return { class: 'best', text: '!!', color: '#95bb41' };
+  if (diff > 50) return { class: 'good', text: '!', color: '#95bb41' };
+  if (diff > -50) return { class: 'inaccuracy', text: '?!', color: '#e3c332' };
+  if (diff > -150) return { class: 'mistake', text: '?', color: '#e68f21' };
+  return { class: 'blunder', text: '??', color: '#c93232' };
+}
+
+function orderMoves(b,moves){
+  for(const m of moves){const t=b[m.to];let s=0;if(t){s=10*(VAL[t.t]||0)-(VAL[b[m.from].t]||0); if(t.crown) s+=100000;}if(m.promo) s+=800;if(m.castle) s+=30;m._s=s;}
+  moves.sort((a,c)=>c._s-a._s);
+}
+function search(b,depth,alpha,beta,color){
+  if(depth<=0) return color==='w'?evaluate(b):-evaluate(b);
+  const moves=pseudoMoves(b,color,{castling:false});if(!moves.length) return color==='w'?evaluate(b):-evaluate(b);
+  orderMoves(b,moves);let best=-INF;
+  for(const m of moves){let cap=b[m.to];if(m.ep) cap=b[m.epPawn];if(cap&&cap.crown) return 90000+depth;const info=makeMove(b,m);const sc=-search(b,depth-1,-beta,-alpha,other(color));undoMove(b,info);if(sc>best) best=sc;if(sc>alpha) alpha=sc;if(alpha>=beta) break;}
+  return best;
+}
+function findBestMove(b,color,depth,epArg){
+  const moves=legalMoves(b,color,epArg);if(!moves.length) return {move:null,score:-INF};
+  orderMoves(b,moves);let best=-INF, alpha=-INF, list=[];
+  for(const m of moves){let cap=b[m.to];if(m.ep) cap=b[m.epPawn];if(cap&&cap.crown) return {move:m,score:90000};const info=makeMove(b,m);const sc=-search(b,depth-1,-INF,-alpha,other(color));undoMove(b,info);if(sc>best){best=sc;alpha=sc;list=[m];}else if(sc===best) list.push(m);}
+  return {move:list[Math.floor(Math.random()*list.length)],score:best};
+}
+
+/* ============================== КАРТЫ: ГЕОМЕТРИЯ И ЭФФЕКТЫ ============================== */
+function plusCells(idx){const x=idx&7,y=idx>>3;const res=[idx];for(const [dx,dy] of ORTHO){const nx=x+dx,ny=y+dy;if(nx>=0&&nx<8&&ny>=0&&ny<8) res.push(ny*8+nx);}return res;}
+function getRookDestinations(b,idx,color){const res=[];const x=idx&7,y=idx>>3;for(const [dx,dy] of ORTHO){let nx=x+dx,ny=y+dy;while(nx>=0&&nx<8&&ny>=0&&ny<8){const ni=ny*8+nx;const t=b[ni];if(!t){res.push(ni);}else if(t.c===color){}else{if(!(t.shield>0)) res.push(ni);break;}nx+=dx;ny+=dy;}}return res;}
+function rookExplosionHeuristic(b,r,d,color){let s=0;if(b[d]&&b[d].c!==color&&!b[d].crown&&!(b[d].shield>0)) s+=VAL[b[d].t]||0;const rook=b[r];for(const i of plusCells(d)){let p;if(i===d) p={t:'R',c:color,crown:rook&&rook.crown,shield:rook&&rook.shield};else p=b[i];if(!p) continue;if(p.crown||p.shield>0) continue;s+=(p.c===color?-(VAL[p.t]||0):(VAL[p.t]||0));}return s;}
+function getFriedCells(topLeft){const x=topLeft&7,y=topLeft>>3;const cells=[];for(const [dx,dy] of [[0,0],[1,0],[0,1],[1,1]]){const nx=x+dx,ny=y+dy;if(nx>=0&&nx<8&&ny>=0&&ny<8) cells.push(ny*8+nx);}return cells;}
+function getValidFriedTopLefts(color){const res=[];const yStart=color==='w'?0:4;const yEnd=color==='w'?2:6;for(let y=yStart;y<=yEnd;y++)for(let x=0;x<=6;x++)res.push(y*8+x);return res;}
+function getEnPassantTargets(b,pawnIdx,color){const x=pawnIdx&7,y=pawnIdx>>3;const res=[];const fy=color==='w'?y-1:y+1;if(fy>=0&&fy<8){const fi=fy*8+x;if(b[fi]&&b[fi].c!==color&&!(b[fi].shield>0)) res.push(fi);}for(const dx of [-1,1]){const nx=x+dx;if(nx<0||nx>=8)continue;const si=y*8+nx;if(b[si]&&b[si].c!==color&&!(b[si].shield>0)) res.push(si);}return res;}
+
+function applyCardEffect(b,color,action,opts){
+  opts=opts||{};const info={action,capturedCrown:false,capturedValue:0,cost:0};const enemy=other(color);
+  if(action.type==='sakrifice'){const r=action.rookIdx,d=action.destIdx;if(r==null||d==null) return info;if(!b[r]||b[r].c!==color||b[r].t!=='R') return info;if(!getRookDestinations(b,r,color).includes(d)) return info;const landing=b[d];if(landing&&landing.c!==color){if(landing.crown) info.capturedCrown=true;else info.capturedValue+=pieceCost(landing);}const rook=b[r];b[r]=null;b[d]=rook;rook.moved=true;const cells=plusCells(d);const destroyed=[];for(const i of cells){const p=b[i];if(p&&!p.crown&&!(p.shield>0)){if(p.c!==color) info.capturedValue+=pieceCost(p);destroyed.push(i);b[i]=null;}}info.rookIdx=r;info.destIdx=d;info.cells=cells;info.destroyed=destroyed;}
+  else if(action.type==='vitti'){const k=action.knightIdx,d=action.destIdx;if(!b[k]||b[k].c!==color||(b[k].t!=='N'&&b[k].t!=='A')) return info;if(!isVittiDest(b,color,d)) return info;const p=b[k];b[k]=null; p.t='A'; p.shield=1; p.sleep=0; p.moved=true; p.variant='alien'; b[d]=p;info.from=k; info.to=d;}
+  else if(action.type==='chingis'){info.cells=[];for(const i of action.cells){if(!b[i]&&isOwnHalf(i,color)){const np=newPiece('N',color); np.moved=true; np.variant='orda';b[i]=np;info.cells.push(i);}}}
+  else if(action.type==='peter'){const old=findCrown(b,color);const t=action.targetIdx;if(old<0||!b[t]||b[t].c!==color||b[t].crown) return info;b[old].crown=false; b[old].variant='exking'; b[t].crown=true;info.oldIdx=old; info.targetIdx=t;}
+  else if(action.type==='fischer'){const roll=action.roll,t=action.targetIdx;info.roll=roll; info.targetIdx=t;if(roll==='ate'){if(b[t]&&b[t].c!==color&&!b[t].crown&&!(b[t].shield>0)){info.capturedValue+=pieceCost(b[t]);b[t]=null; info.removed=true;}}else if(roll==='make'){const pt=action.pieceType||'Q';const cost=COST[pt]||0;const budget=opts.budget!==undefined?opts.budget:INF;if(budget>=cost && isMakeDest(b,color,t)){const p=newPiece(pt,color); p.moved=true; p.sleep=1; p.variant='made';b[t]=p;info.placed=true; info.cost=cost;}}}
+  else if(action.type==='paralysis'){const t=action.targetIdx;if(b[t]&&b[t].c!==color&&!b[t].crown&&!(b[t].shield>0)){ b[t].frozen=2; info.targetIdx=t; }}
+  else if(action.type==='fried'){const cells=getFriedCells(action.topLeftIdx);info.cells=cells; info.topLeft=action.topLeftIdx;if(opts.simulate){for(const i of cells){const p=b[i];if(p&&!p.crown&&!(p.shield>0)) b[i]=null;}}else{burns.push({cells,trigger:other(color),owner:color});}}
+  else if(action.type==='enpassant'){const p=action.pawnIdx,t=action.targetIdx;if(!b[p]||b[p].c!==color||b[p].t!=='P') return info;if(!b[t]||b[t].c===color||b[t].shield>0) return info;if(!getEnPassantTargets(b,p,color).includes(t)) return info;if(b[t].crown) info.capturedCrown=true;else info.capturedValue+=pieceCost(b[t]);b[t]=null;info.pawnIdx=p; info.targetIdx=t;}
+  else if(action.type==='bongcloud'){const cIdx=findCrown(b,color);info.shielded=[];if(cIdx>=0){const x=cIdx&7,y=cIdx>>3;const dir=color==='w'?-1:1;const ny=y+dir;if(ny>=0&&ny<8){const ni=ny*8+x;const t=b[ni];if(!t||(t.c!==color&&!(t.shield>0))){if(t&&t.crown) info.capturedCrown=true;else if(t&&t.c!==color) info.capturedValue+=pieceCost(t);b[ni]=b[cIdx]; b[cIdx]=null;info.from=cIdx; info.to=ni;}}}for(let i=0;i<64;i++){const p=b[i];if(p&&p.c===color&&p.t==='P'){ p.shield=1; info.shielded.push(i); }}}
+  else if(action.type==='russianCastle'){const r=action.rookIdx,q=action.pieceIdx;if(!b[r]||b[r].c!==color||b[r].t!=='R') return info;if(!b[q]||b[q].c!==color||q===r) return info;const tmp=b[r]; b[r]=b[q]; b[q]=tmp;info.rookIdx=r; info.pieceIdx=q;}
+  else if(action.type==='chatgpt'){const o=action.ownIdx,t=action.targetIdx;if(!b[o]||b[o].c!==color) return info;if(!b[t]||b[t].c===color||b[t].crown||b[t].shield>0) return info;info.capturedValue+=pieceCost(b[t]);const p=b[o]; b[o]=null; b[t]=p; p.variant='ai';info.from=o; info.to=t;}
+  else if(action.type==='tal'){const t=action.targetIdx;if(!b[t]||b[t].c!==color||b[t].crown) return info;b[t]=null;info.targetIdx=t; info.extraTurn=true;}
+  else if(action.type==='blunder'){const t=action.targetIdx;if(b[t]&&b[t].c!==color&&!b[t].crown&&!(b[t].shield>0)){b[t].curse=true; info.targetIdx=t;}}
+  else if(action.type==='magnus'){if(!opts.simulate&&opts.enemyHand&&opts.enemyHand.length){const idx=Math.floor(Math.random()*opts.enemyHand.length);info.burnedCard=opts.enemyHand.splice(idx,1)[0];}const pawns=[];for(let i=0;i<64;i++){const p=b[i];if(p&&p.c===color&&p.t==='P') pawns.push(i);}if(pawns.length){const idx=pawns[Math.floor(Math.random()*pawns.length)];b[idx].t='N'; b[idx].moved=true; b[idx].variant='magnus';info.pawnIdx=idx;}}
+  else if(action.type==='tornAce'){const t=action.targetIdx;if(b[t]&&b[t].c!==color&&!b[t].crown&&!(b[t].shield>0)){if(b[t].t==='P'){info.capturedValue+=pieceCost(b[t]);b[t]=null;info.removed=true;}else{b[t].t='P';b[t].moved=true;b[t].sleep=1;b[t].frozen=0;b[t].variant='torn';}info.targetIdx=t;}}
+  return info;
+}
+
+function buildChatGptAction(b,color){
+  const enemy=other(color);const targets=[];
+  for(let i=0;i<64;i++){const p=b[i];if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)) targets.push(i);}
+  if(!targets.length) return null;
+  const unprot=targets.filter(i=>!isAttacked(b,i,enemy));const pool=unprot.length?unprot:targets;
+  pool.sort((a,c)=>VAL[b[c].t]-VAL[b[a].t]);const targetIdx=pool[0];
+  const own=[];for(let i=0;i<64;i++){const p=b[i];if(p&&p.c===color&&!p.crown&&!(p.frozen>0)) own.push(i);}
+  if(!own.length){for(let i=0;i<64;i++){const p=b[i];if(p&&p.c===color&&!p.crown) own.push(i);}}
+  if(!own.length){for(let i=0;i<64;i++){const p=b[i];if(p&&p.c===color) own.push(i);}}
+  if(!own.length) return null;
+  const ownIdx=own[Math.floor(Math.random()*own.length)];
+  return {type:'chatgpt',ownIdx,targetIdx};
+}
+
+/* ============================== КОЛОДЫ, РУКИ, ЗВУК ============================== */
+function buildDeck(){const d=[];for(const id of CARD_IDS) for(let k=0;k<2;k++) d.push(id);return shuffle(d);}
+function drawCard(deck){if(!deck.length) deck.push(...buildDeck());return deck.pop();}
+function refillTo3(color){while(hands[color].length<3) hands[color].push(drawCard(decks[color]));}
+function grantWave(color){hands[color]=[drawCard(decks[color]),drawCard(decks[color]),drawCard(decks[color])];}
+
+function playSound(type){
+  if(muted) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const t=audioCtx.currentTime;const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+    o.type='triangle';let freq=180;
+    if(type==='capture') freq=120;if(type==='card') freq=320;if(type==='bad') freq=90;
+    o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*0.6,t+0.08);
+    g.gain.setValueAtTime(0.10,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
+    o.connect(g); g.connect(audioCtx.destination);o.start(t); o.stop(t+0.13);
+  }catch(e){}
+}
+function toggleMute(){
+  muted=!muted;const t=muted?'🔇':'🔊';
+  document.getElementById('muteBtn').textContent=t;const pc=document.getElementById('pcMuteBtn');if(pc) pc.textContent=t;
+}
+function toggleArrowMode(){
+  arrowMode=!arrowMode;const ab=document.getElementById('arrowBtn');const pab=document.getElementById('pcArrowBtn');
+  if(ab) ab.classList.toggle('active',arrowMode);if(pab) pab.classList.toggle('active',arrowMode);
+  if(!arrowMode) arrowDraw=null;
+}
+
+/* ============================== ЧАТ И ЛОГ ============================== */
+function pushChat(msg){chatMessages.push(msg);if(chatMessages.length>8) chatMessages.shift();renderChat();renderPhoneLog();}
+function botSay(msg){ pushChat('🤖 '+msg); }
+function sysChat(msg){ pushChat('▸ '+msg); }
+function renderChat(){const el=document.getElementById('chat');el.innerHTML=chatMessages.map(m=>`<div class="chat-msg">${m}</div>`).join('');el.scrollTop=el.scrollHeight;}
+function log(msg){logText=msg;document.getElementById('log').textContent=msg;renderPhoneLog();}
+function renderPhoneLog(){const el=document.getElementById('phoneLog');if(!el) return;const last=chatMessages.length?chatMessages[chatMessages.length-1]:'';el.textContent=last?last+' · '+logText:logText;}
+function botReactToPlayerCard(cardId){
+  const phrases={sakrifice:['Bro really sacrificed the rook...','Ладья? Серьёзно?'],vitti:['Космос... понял.','Alien gambit, интересно.'],chingis:['Орда? У меня тоже есть кони.','Три коня — это нечестно.'],peter:['Корона не спасёт тебя.','Прячешь корону?'],fischer:['Бобби Фишер одобряет.','Читы? Ну ладно.'],paralysis:['Эй, я не могу двигаться!','Заморозка? Холодно.'],fried:['Попался на жареную печёнку!','Пахнет гарью...'],enpassant:['Holy hell!','Кирпич? Классика.'],bongcloud:['Bongcloud? Рискованно.','Дым в глаза.'],russianCastle:['Русская рокировка? Безумие.','Это не по правилам!'],chatgpt:['ChatGPT играет за тебя?','ИИ против ИИ...'],tal:['Жертва Таля, классика.','Таль бы одобрил.'],blunder:['?? Что это было?','Проклятие? Ну дела.'],magnus:['Магнус опоздал? Он бы обиделся.','Моя карта...'],tornAce:['Рваный туз? Жёстко.','Туз порвался...']};
+  const arr=phrases[cardId];if(arr) botSay(arr[Math.floor(Math.random()*arr.length)]);
+}
+function botReactToEnemyCard(cardId){
+  const phrases={sakrifice:['Смотри, как надо!','Ладья — расходник.'],vitti:['Я же говорил: я инопланетянин.','Космический щит!'],chingis:['Орда идёт!','Монголы не промахнутся.'],peter:['Корона теперь у меня.','Прячься, прячься.'],fischer:['I HATE CHESS.','Бобби бы гордился.'],paralysis:['Замри!','Лёд тебе к лицу.'],fried:['Готовь сковородку!','Жареная печёнка!'],enpassant:['Holy hell!','Кирпич прилетел.'],bongcloud:['Bongcloud, детка.','Дым и щиты.'],russianCastle:['Русская рокировка!','Ты не ожидал.'],chatgpt:['ChatGPT, сделай ход.','ИИ решил за меня.'],tal:['Жертва Таля!','Таль одобряет.'],blunder:['Это бландер, ??','Споткнись!'],magnus:['Магнус опаздывает.','Твоя карта сгорела.'],tornAce:['Рваный туз!','Туз порвался.']};
+  const arr=phrases[cardId];if(arr) botSay(arr[Math.floor(Math.random()*arr.length)]);
+}
+
+/* ============================== UI И РЕНДЕР КАРТ ============================== */
+function isHumanTurn(){if(gameOver||turnColor==='none') return false;if(cfg.opponent==='hotseat') return true;return turnColor===playerColor();}
+
+function renderCards(){
+  const container=document.getElementById('cardsContainer');container.innerHTML='';const c=bottomColor();const hand=hands[c]||[];
+  if(!hand.length){
+    let txt='Карт нет';if(cfg.cards==='wave'){const m=personalTurns[c]%5;const n=m===0?5:5-m;txt=`Карт нет. Волна через ${n} ${plural(n,'ход','хода','ходов')}`;}
+    container.innerHTML=`<div class="empty">${txt}</div>`;
+  } else {
+    hand.forEach((id,idx)=>{
+      const def=CARD_DEFS[id];const div=document.createElement('div');div.className='card';
+      if(pending&&pending.handIndex===idx&&turnColor===c&&pending.color===c) div.classList.add('selected');
+      if(!isHumanTurn()||gameOver||cardUsed||turnColor!==c) div.classList.add('disabled');
+      const imgData = IMAGES[def.imgKey];
+      const pic = `<div class="card-img-wrap">${imgData ? imgData.fallback : def.fallback}</div>`;
+      div.innerHTML=`${pic}<div class="card-info"><div class="card-title">${def.title}</div><div class="card-desc">${def.desc}</div></div>`;
+      div.onclick=()=>onCardClick(idx,c);container.appendChild(div);
+    });
+  }
+  const blackSection=document.getElementById('blackHandSection');const blackContainer=document.getElementById('cardsContainerBlack');
+  if(cfg.opponent==='hotseat'){
+    blackSection.classList.remove('hidden');blackContainer.innerHTML='';const bHand=hands.b||[];
+    if(!bHand.length){let txt='Карт нет';if(cfg.cards==='wave'){const m=personalTurns.b%5;const n=m===0?5:5-m;txt=`Карт нет. Волна через ${n} ${plural(n,'ход','хода','ходов')}`;}blackContainer.innerHTML=`<div class="empty">${txt}</div>`;}
+    else{bHand.forEach((id,idx)=>{const def=CARD_DEFS[id];const div=document.createElement('div');div.className='card';if(pending&&pending.handIndex===idx&&turnColor==='b'&&pending.color==='b') div.classList.add('selected');if(gameOver||cardUsed||turnColor!=='b') div.classList.add('disabled');const imgData = IMAGES[def.imgKey];const pic = `<div class="card-img-wrap">${imgData ? imgData.fallback : def.fallback}</div>`;div.innerHTML=`${pic}<div class="card-info"><div class="card-title">${def.title}</div><div class="card-desc">${def.desc}</div></div>`;div.onclick=()=>onCardClick(idx,'b');blackContainer.appendChild(div);});}
+  } else { blackSection.classList.add('hidden'); }
+}
+
+function renderPhoneHands(){
+  const top=document.getElementById('phoneTopHand');const bot=document.getElementById('phoneBottomHand');if(!top||!bot) return;top.innerHTML=''; bot.innerHTML='';
+  const tc=topColor();const bc=bottomColor();const topHand=hands[tc]||[];
+  if(cfg.opponent==='hotseat'){
+    for(let i=0;i<3;i++){const d=document.createElement('div');if(i<topHand.length){const id=topHand[i];const def=CARD_DEFS[id];d.className='pcard';if(pending&&pending.handIndex===i&&turnColor===tc&&pending.color===tc) d.classList.add('selected');if(gameOver||cardUsed||turnColor!==tc) d.classList.add('disabled');d.title=def.desc;const imgData = IMAGES[def.imgKey];const pic = imgData ? imgData.fallback : def.fallback;d.innerHTML=`<div class="pcard-pic">${pic}</div><div class="pcard-title">${def.title}</div>`;d.onclick=()=>onCardClick(i,tc);}else{d.className='pcard empty';d.textContent='—';}top.appendChild(d);}
+  } else {
+    const oppCount=topHand.length;for(let i=0;i<3;i++){const d=document.createElement('div');if(i<oppCount){d.className='pcard back';d.textContent='▣';}else{d.className='pcard empty';d.textContent='—';}top.appendChild(d);}
+  }
+  const botHand=hands[bc]||[];for(let i=0;i<3;i++){const d=document.createElement('div');if(i<botHand.length){const id=botHand[i];const def=CARD_DEFS[id];d.className='pcard';if(pending&&pending.handIndex===i&&turnColor===bc&&pending.color===bc) d.classList.add('selected');if(!isHumanTurn()||gameOver||cardUsed||turnColor!==bc) d.classList.add('disabled');d.title=def.desc;const imgData = IMAGES[def.imgKey];const pic = imgData ? imgData.fallback : def.fallback;d.innerHTML=`<div class="pcard-pic">${pic}</div><div class="pcard-title">${def.title}</div>`;d.onclick=()=>onCardClick(i,bc);}else{d.className='pcard empty';d.textContent='—';}bot.appendChild(d);}
+  const eb=document.getElementById('pcEndBtn');if(eb) eb.disabled=!(isHumanTurn()&&!gameOver);
+}
+
+function renderChoices(){
+  const boxes=[document.getElementById('choiceBox'),document.getElementById('phoneChoice')].filter(Boolean);
+  for(const b of boxes){ b.innerHTML=''; b.classList.add('hidden'); }
+  const show=()=>{ for(const b of boxes) b.classList.remove('hidden'); };
+  const add=(label,disabled,onclick)=>{for(const b of boxes){const btn=document.createElement('button');btn.className='choice-btn';btn.textContent=label;btn.disabled=disabled;btn.onclick=onclick;b.appendChild(btn);}};
+  if(promoPending){show();add('Ферзь',false,()=>choosePromotion('Q'));add('Ладья',false,()=>choosePromotion('R'));add('Слон',false,()=>choosePromotion('B'));add('Конь',false,()=>choosePromotion('N'));return;}
+  if(pending&&pending.cardId==='chingis'&&pending.stage==='cells'){show();add(`Готово: поставить коней (${pending.cells.length}/3)`,pending.cells.length===0,()=>{if(pending&&pending.cells.length) playCardAction(pending.color,'chingis',pending.handIndex,{type:'chingis',cells:pending.cells.slice()});});return;}
+  if(pending&&pending.cardId==='fischer'){
+    if(pending.stage==='choose'){show();const budget=capturedBudget[pending.color]||0;add('I ATE CHESS — съесть фигуру врага',false,()=>chooseFischerRoll('ate'));add(`I MAKE CHESS — создать фигуру (бюджет ${budget})`,budget<1,()=>chooseFischerRoll('make'));return;}
+    if(pending.stage==='pieceType'){show();const budget=capturedBudget[pending.color]||0;add('Ферзь (9)',budget<9,()=>chooseFischerPiece('Q'));add('Ладья (5)',budget<5,()=>chooseFischerPiece('R'));add('Слон (3)',budget<3,()=>chooseFischerPiece('B'));add('Конь (3)',budget<3,()=>chooseFischerPiece('N'));add('Пешка (1)',budget<1,()=>chooseFischerPiece('P'));return;}
+  }
+}
+
+function chooseFischerRoll(roll){if(!pending||pending.cardId!=='fischer') return;if(roll==='make'&&(capturedBudget[pending.color]||0)<1) return;pending.roll=roll;pending.stage=roll==='make'?'pieceType':'target';updateUI();}
+function chooseFischerPiece(pt){if(!pending) return;const cost=COST[pt]||0;if((capturedBudget[pending.color]||0)<cost) return;pending.pieceType=pt;pending.stage='target';updateUI();}
+function choosePromotion(pt){if(!promoPending) return;const {from,to}=promoPending;promoPending=null;renderChoices();executeMove(turnColor,{from,to,promo:pt});}
+
+function updateStatus(){
+  const el=document.getElementById('status');if(gameOver){ el.textContent='Игра окончена.'; return; }
+  if(!isHumanTurn()){ el.textContent='Соперник думает...'; return; }
+  const color=turnColor;let prefix=isCrownAttacked(board,color)?'ШАХ! ':'';
+  if(promoPending){ el.textContent=prefix+'Выбери фигуру для превращения пешки.'; return; }
+  if(pending){
+    let msg='';
+    switch(pending.cardId){
+      case 'sakrifice': msg=pending.stage==='rook'?'SACRIFICE THE ROOK!!: выбери свою ладью.':'SACRIFICE THE ROOK!!: выбери клетку приземления (можно сквозь свои).'; break;
+      case 'vitti': msg=pending.stage==='knight'?'ALIEN GAMBIT: выбери своего коня.':'ALIEN GAMBIT: выбери пустую клетку (нельзя так, чтобы сразу шах Короне).'; break;
+      case 'chingis': msg=`ГАМБИТ ЧИНГИСХАНА: выбери до 3 пустых клеток своей половины (${pending.cells?pending.cells.length:0}/3).`; break;
+      case 'peter': msg='ДЕБЮТ ПЕТРА I: выбери свою фигуру для Короны.'; break;
+      case 'fischer': if(pending.stage==='choose') msg='I HATE CHESS: выбери чит.'; else if(pending.stage==='pieceType') msg='I MAKE CHESS: выбери фигуру (тратит бюджет).'; else if(pending.roll==='make') msg=`I MAKE CHESS: выбери пустую клетку на своей половине (бюджет ${capturedBudget[pending.color]||0}).`; else msg='I ATE CHESS: выбери фигуру врага (без Короны и щита).'; break;
+      case 'paralysis': msg='ДЕБЮТ ПАРАЛИЧА: выбери фигуру врага (без Короны).'; break;
+      case 'fried': msg='ЖАРЕНАЯ ПЕЧЁНКА: выбери верхний левый угол зоны 2×2 на половине врага.'; break;
+      case 'enpassant': msg=pending.stage==='pawn'?'ГУГЛИ EN PASSANT: выбери свою пешку.':'ГУГЛИ EN PASSANT: выбери соседнюю фигуру врага.'; break;
+      case 'russianCastle': msg=pending.stage==='rook'?'РОКИРОВКА ПО-РУССКИ: выбери свою ладью.':'РОКИРОВКА ПО-РУССКИ: выбери другую свою фигуру.'; break;
+      case 'tal': msg='ЖЕРТВА ТАЛЯ: выбери свою фигуру (кроме Короны).'; break;
+      case 'tornAce': msg='ДЕБЮТ РВАНОГО ТУЗА: выбери фигуру врага (без Короны и щита).'; break;
+    }
+    el.textContent=prefix+msg;return;
+  }
+  if(selected!==null){ el.textContent=prefix+'Выбери клетку для хода или сыграй карту.'; return; }
+  if(cfg.cards==='wave'&&!hands[color].length){const m=personalTurns[color]%5;const n=m===0?5:5-m;el.textContent=prefix+`Карт нет: новая волна через ${n} ${plural(n,'ход','хода','ходов')}.`;return;}
+  if(cardUsed&&moveUsed) el.textContent=prefix+'Ход завершён.';
+  else if(cardUsed) el.textContent=prefix+'Карта сыграна. Можно сделать ход фигурой или завершить ход.';
+  else if(moveUsed) el.textContent=prefix+'Ход фигурой сделан. Можно сыграть карту или завершить ход.';
+  else el.textContent=prefix+'Твой ход: передвинь фигуру, сыграй карту или заверши ход.';
+}
+
+function updateUI(){
+  const turnEl=document.getElementById('turnDisplay');
+  if(gameOver){turnEl.textContent='ИГРА ОКОНЧЕНА';turnEl.classList.add('enemy');}
+  else if(cfg.opponent==='hotseat'){turnEl.textContent=turnColor==='w'?'ХОД: БЕЛЫЕ':'ХОД: ЧЁРНЫЕ';if(turnColor==='b') turnEl.classList.add('enemy'); else turnEl.classList.remove('enemy');}
+  else{if(turnColor===playerColor()){ turnEl.textContent='ХОД: ВЫ'; turnEl.classList.remove('enemy'); }else { turnEl.textContent='ХОД: СОПЕРНИК'; turnEl.classList.add('enemy'); }}
+  const enemyInfo=document.getElementById('enemyHandInfo');
+  if(cfg.opponent==='hotseat'){enemyInfo.textContent=`Белые: ${hands.w.length} (бюджет ${capturedBudget.w}) · Чёрные: ${hands.b.length} (бюджет ${capturedBudget.b})`;}
+  else{const pc=playerColor();const oc=other(pc);enemyInfo.textContent=`Соперник: ${hands[oc].length} карт · бюджет ${capturedBudget[oc]}`;}
+  const c=bottomColor();const handTitle=document.getElementById('handTitle');const sub=document.getElementById('handSub');
+  if(cfg.opponent==='hotseat'){handTitle.firstChild.textContent='РУКА: БЕЛЫЕ ';}else{handTitle.firstChild.textContent='ТВОЯ РУКА ';}
+  if(cfg.cards==='wave'){const m=personalTurns[c]%5;const n=m===0?5:5-m;sub.textContent=`(волна · до карт: ${n} · бюджет: ${capturedBudget[c]})`;}else{sub.textContent=`(3 карты · 1 карта + 1 ход · бюджет: ${capturedBudget[c]})`;}
+  const blackSub=document.getElementById('blackHandSub');
+  if(blackSub){if(cfg.cards==='wave'){const m=personalTurns.b%5;const n=m===0?5:5-m;blackSub.textContent=`(волна · до карт: ${n} · бюджет: ${capturedBudget.b})`;}else{blackSub.textContent=`(3 карты · 1 карта + 1 ход · бюджет: ${capturedBudget.b})`;} }
+  document.getElementById('endTurnBtn').disabled=!(isHumanTurn()&&!gameOver);
+  renderCards();renderPhoneHands();renderChoices();updateStatus();renderPhoneLog();
+}
+
+/* ============================== ЛОГИКА КЛИКОВ И ХОДОВ ============================== */
+function getPendingTargets(color){
+  if(!pending) return [];const b=board,res=[];const enemy=other(color);
+  if(pending.cardId==='sakrifice'){if(pending.stage==='rook'){for(let i=0;i<64;i++) if(b[i]&&b[i].c===color&&b[i].t==='R') res.push(i);}else if(pending.stage==='dest'&&pending.rookIdx!=null){return getRookDestinations(b,pending.rookIdx,color);}}
+  else if(pending.cardId==='vitti'){if(pending.stage==='knight'){for(let i=0;i<64;i++) if(b[i]&&b[i].c===color&&(b[i].t==='N'||b[i].t==='A')) res.push(i);}else{for(let i=0;i<64;i++) if(isVittiDest(b,color,i)) res.push(i);}}
+  else if(pending.cardId==='chingis'){return emptyOwnHalf(b,color);}
+  else if(pending.cardId==='peter'){for(let i=0;i<64;i++) if(b[i]&&b[i].c===color&&!b[i].crown) res.push(i);}
+  else if(pending.cardId==='fischer'){if(pending.stage==='target'){if(pending.roll==='make'){const pt=pending.pieceType||'Q';const cost=COST[pt]||0;if((capturedBudget[color]||0)>=cost){for(let i=0;i<64;i++) if(isMakeDest(b,color,i)) res.push(i);}}else if(pending.roll==='ate'){for(let i=0;i<64;i++) if(b[i]&&b[i].c===enemy&&!b[i].crown&&!(b[i].shield>0)) res.push(i);}}}
+  else if(pending.cardId==='paralysis'){for(let i=0;i<64;i++) if(b[i]&&b[i].c===enemy&&!b[i].crown&&!(b[i].shield>0)) res.push(i);}
+  else if(pending.cardId==='fried'){return getValidFriedTopLefts(color);}
+  else if(pending.cardId==='enpassant'){if(pending.stage==='pawn'){for(let i=0;i<64;i++) if(b[i]&&b[i].c===color&&b[i].t==='P') res.push(i);}else if(pending.pawnIdx!=null){return getEnPassantTargets(b,pending.pawnIdx,color);}}
+  else if(pending.cardId==='russianCastle'){if(pending.stage==='rook'){for(let i=0;i<64;i++) if(b[i]&&b[i].c===color&&b[i].t==='R') res.push(i);}else if(pending.rookIdx!=null){for(let i=0;i<64;i++) if(b[i]&&b[i].c===color&&i!==pending.rookIdx) res.push(i);}}
+  else if(pending.cardId==='tal'){for(let i=0;i<64;i++) if(b[i]&&b[i].c===color&&!b[i].crown) res.push(i);}
+  else if(pending.cardId==='tornAce'){for(let i=0;i<64;i++) if(b[i]&&b[i].c===enemy&&!b[i].crown&&!(b[i].shield>0)) res.push(i);}
+  return res;
+}
+
+function onCardClick(idx,cardColor){
+  if(!isHumanTurn()||gameOver) return;if(promoPending) return;
+  const color=cardColor||turnColor;if(color!==turnColor){ log('Сейчас ход '+colorName(turnColor).toLowerCase()+'.'); return; }
+  if(cardUsed){ log('Карта уже сыграна в этом ходу.'); return; }
+  if(pending&&pending.handIndex===idx&&pending.color===color){pending=null; updateUI(); return;}
+  if(pending) pending=null;
+  const id=hands[color][idx];if(!id) return;selected=null; validMoves=[];
+  if(id==='sakrifice'){if(!findPieces(board,color,'R').length){ log('Нет своей ладьи.'); updateUI(); return; }pending={cardId:id,handIndex:idx,color,stage:'rook'};}
+  else if(id==='vitti'){if(!findPieces(board,color,'N').length&&!findPieces(board,color,'A').length){ log('Нет своего коня.'); updateUI(); return; }pending={cardId:id,handIndex:idx,color,stage:'knight'};}
+  else if(id==='chingis'){const empties=emptyOwnHalf(board,color);if(!empties.length){ log('Нет свободных клеток на твоей половине.'); updateUI(); return; }pending={cardId:id,handIndex:idx,color,stage:'cells',cells:[]};}
+  else if(id==='peter'){if(!nonCrownPieces(board,color).length){ log('Нет своей фигуры без Короны.'); updateUI(); return; }pending={cardId:id,handIndex:idx,color,stage:'target'};}
+  else if(id==='fischer'){pending={cardId:id,handIndex:idx,color,stage:'choose'};}
+  else if(id==='paralysis'){const enemy=other(color);if(!board.some(p=>p&&p.c===enemy&&!p.crown&&!(p.shield>0))){ log('Нет цели.'); updateUI(); return; }pending={cardId:id,handIndex:idx,color,stage:'target'};}
+  else if(id==='fried'){pending={cardId:id,handIndex:idx,color,stage:'zone'};}
+  else if(id==='enpassant'){if(!findPieces(board,color,'P').length){ log('Нет своих пешек.'); updateUI(); return; }pending={cardId:id,handIndex:idx,color,stage:'pawn'};}
+  else if(id==='bongcloud'){playCardAction(color,'bongcloud',idx,{type:'bongcloud'});return;}
+  else if(id==='russianCastle'){if(!findPieces(board,color,'R').length){ log('Нет своей ладьи.'); updateUI(); return; }pending={cardId:id,handIndex:idx,color,stage:'rook'};}
+  else if(id==='chatgpt'){const act=buildChatGptAction(board,color);if(!act){ log('ChatGPT не нашёл цель.'); updateUI(); return; }playCardAction(color,'chatgpt',idx,act);return;}
+  else if(id==='tal'){if(!nonCrownPieces(board,color).length){ log('Некого жертвовать.'); updateUI(); return; }pending={cardId:id,handIndex:idx,color,stage:'target'};}
+  else if(id==='blunder'){const enemy=other(color);const targets=[];for(let i=0;i<64;i++){const p=board[i];if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)&&!p.curse) targets.push(i);}if(!targets.length){ log('Нет цели для проклятия.'); updateUI(); return; }const t=targets[Math.floor(Math.random()*targets.length)];playCardAction(color,'blunder',idx,{type:'blunder',targetIdx:t});return;}
+  else if(id==='magnus'){playCardAction(color,'magnus',idx,{type:'magnus'});return;}
+  else if(id==='tornAce'){const enemy=other(color);if(!board.some(p=>p&&p.c===enemy&&!p.crown&&!(p.shield>0))){ log('Нет цели для рваного туза.'); updateUI(); return; }pending={cardId:id,handIndex:idx,color,stage:'target'};}
+  updateUI();
+}
+
+function playCardAction(color,cardId,handIndex,action){
+  if(cardUsed||gameOver) return;
+  if(hands[color][handIndex]!==cardId){const i=hands[color].indexOf(cardId);if(i<0) return;handIndex=i;}
+  hands[color].splice(handIndex,1);if(cfg.cards==='every') hands[color].push(drawCard(decks[color]));
+  const info=applyCardEffect(board,color,action,{enemyHand:hands[other(color)],simulate:false,budget:capturedBudget[color]});
+  if(info.capturedValue) capturedBudget[color]+=info.capturedValue;if(info.cost) capturedBudget[color]-=info.cost;
+  animateAction(color,action,info);playSound('card');
+  cardUsed=true;pending=null; selected=null; validMoves=[]; promoPending=null;arrows=[];
+  if(cfg.opponent==='bot'){if(color===playerColor()) botReactToPlayerCard(cardId);else botReactToEnemyCard(cardId);}
+  else{sysChat(colorName(color)+': '+CARD_DEFS[cardId].title);}
+  log(colorName(color)+' сыграл(и): '+CARD_DEFS[cardId].title);
+  if(info.capturedCrown||findCrown(board,other(color))<0){finishGame(color);return;}
+  if(action.type==='tal'){cardUsed=false; moveUsed=false;log('Жертва Таля: дополнительный ход!');}
+  updateUI();updateEval();
+  if(cfg.opponent==='bot'&&color===playerColor()&&isCrownAttacked(board,other(color))) botSay('Шах? Спокойно.');
+  if(cardUsed&&moveUsed) endTurn(color);
+}
+
+function handlePendingTarget(idx,color){
+  const p=board[idx];const enemy=other(color);
+  if(pending.cardId==='sakrifice'){if(pending.stage==='rook'){if(p&&p.c===color&&p.t==='R'){pending.rookIdx=idx;pending.stage='dest';updateUI();}else log('Выбери свою ладью.');}else{if(getRookDestinations(board,pending.rookIdx,color).includes(idx)){playCardAction(color,'sakrifice',pending.handIndex,{type:'sakrifice',rookIdx:pending.rookIdx,destIdx:idx});}else log('Нельзя приземлиться сюда.');}}
+  else if(pending.cardId==='vitti'){if(pending.stage==='knight'){if(p&&p.c===color&&(p.t==='N'||p.t==='A')){pending.knightIdx=idx; pending.stage='dest'; updateUI();}else log('Выбери своего коня.');}else{if(isVittiDest(board,color,idx)) playCardAction(color,'vitti',pending.handIndex,{type:'vitti',knightIdx:pending.knightIdx,destIdx:idx});else log('Нельзя: конь сразу даёт шах Короне.');}}
+  else if(pending.cardId==='chingis'){if(!p&&isOwnHalf(idx,color)&&!pending.cells.includes(idx)&&pending.cells.length<3){pending.cells.push(idx);if(pending.cells.length>=3){playCardAction(color,'chingis',pending.handIndex,{type:'chingis',cells:pending.cells.slice()});}else updateUI();}else log('Выбери пустую клетку своей половины (до 3).');}
+  else if(pending.cardId==='peter'){if(p&&p.c===color&&!p.crown) playCardAction(color,'peter',pending.handIndex,{type:'peter',targetIdx:idx});else log('Выбери свою фигуру без Короны.');}
+  else if(pending.cardId==='fischer'){if(pending.stage!=='target') return;const roll=pending.roll;if(roll==='make'){const pt=pending.pieceType||'Q';const cost=COST[pt]||0;if((capturedBudget[color]||0)<cost){ log('Не хватает бюджета.'); return; }if(isMakeDest(board,color,idx)) playCardAction(color,'fischer',pending.handIndex,{type:'fischer',roll,pieceType:pt,targetIdx:idx});else log('Только своя половина и не рядом с Короной.');}else if(roll==='ate'){if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)) playCardAction(color,'fischer',pending.handIndex,{type:'fischer',roll,targetIdx:idx});else log('Выбери фигуру врага без Короны и щита.');}}
+  else if(pending.cardId==='paralysis'){if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)) playCardAction(color,'paralysis',pending.handIndex,{type:'paralysis',targetIdx:idx});else log('Выбери фигуру врага без Короны и щита.');}
+  else if(pending.cardId==='fried'){if(getValidFriedTopLefts(color).includes(idx)){playCardAction(color,'fried',pending.handIndex,{type:'fried',topLeftIdx:idx});}else log('Выбери верхний левый угол зоны 2×2 на половине врага.');}
+  else if(pending.cardId==='enpassant'){if(pending.stage==='pawn'){if(p&&p.c===color&&p.t==='P'){ pending.pawnIdx=idx; pending.stage='target'; updateUI(); }else log('Выбери свою пешку.');}else{if(p&&p.c===enemy&&!(p.shield>0)&&getEnPassantTargets(board,pending.pawnIdx,color).includes(idx)){playCardAction(color,'enpassant',pending.handIndex,{type:'enpassant',pawnIdx:pending.pawnIdx,targetIdx:idx});}else log('Выбери фигуру врага рядом (сбоку или спереди).');}}
+  else if(pending.cardId==='russianCastle'){if(pending.stage==='rook'){if(p&&p.c===color&&p.t==='R'){ pending.rookIdx=idx; pending.stage='piece'; updateUI(); }else log('Выбери свою ладью.');}else{if(p&&p.c===color&&idx!==pending.rookIdx){playCardAction(color,'russianCastle',pending.handIndex,{type:'russianCastle',rookIdx:pending.rookIdx,pieceIdx:idx});}else log('Выбери другую свою фигуру.');}}
+  else if(pending.cardId==='tal'){if(p&&p.c===color&&!p.crown) playCardAction(color,'tal',pending.handIndex,{type:'tal',targetIdx:idx});else log('Выбери свою фигуру без Короны.');}
+  else if(pending.cardId==='tornAce'){if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)) playCardAction(color,'tornAce',pending.handIndex,{type:'tornAce',targetIdx:idx});else log('Выбери фигуру врага без Короны и щита.');}
+}
+
+function handleBoardClick(idx){
+  if(gameOver||!isHumanTurn()) return;if(promoPending) return;arrows=[];
+  const color=turnColor;if(pending){ handlePendingTarget(idx,color); return; }
+  if(moveUsed){ log('Ход фигурой уже сделан. Сыграй карту или заверши ход.'); return; }
+  const p=board[idx];
+  if(selected!==null){
+    const mv=validMoves.find(m=>m.to===idx);
+    if(mv){if(mv.promo){promoPending={from:mv.from,to:mv.to};renderChoices(); updateUI();return;}executeMove(color,mv);return;}
+  }
+  if(p&&p.c===color){if(p.frozen>0){ log('Эта фигура заморожена.'); return; }if(p.sleep>0){ log('Фигура спит до твоего следующего хода.'); return; }selected=idx;validMoves=legalMoves(board,color,ep).filter(m=>m.from===idx);updateUI();}
+  else{selected=null; validMoves=[]; updateUI();}
+}
+
+function executeMove(color,m){
+  const scoreBefore = evaluate(board);
+  const moved=board[m.from];const target=board[m.to];const wasCurse=!!(moved&&moved.curse);
+  makeMove(board,m);lastMove={from:m.from,to:m.to};
+  if(m.double){const midRow=((m.from>>3)+(m.to>>3))/2;ep={target:midRow*8+(m.to&7),pawnSq:m.to,by:color};}
+  if(target) capturedBudget[color]+=pieceCost(target);if(wasCurse) capturedBudget[other(color)]+=pieceCost(moved);
+  
+  lastMoveQuality = getMoveQuality(scoreBefore, evaluate(board), color);
+  
+  spawnBurstAtIdx(m.to,'#81b64c',12);if(target) spawnBurstAtIdx(m.to,'#ffb070',10);
+  if(m.promo) spawnTextAtIdx(m.to,'ФЕРЗЬ!','#f5f682',15);
+  if(moved&&moved.t==='A'){spawnBurstAtIdx(m.to,'#2ec4b6',26);spawnTextAtIdx(m.to,'BRILLIANT!!','#2ec4b6',18);}
+  if(wasCurse){spawnBurstAtIdx(m.to,'#ff5a5a',20);spawnTextAtIdx(m.to,'??','#ff5a5a',18);}
+  playSound(target?'capture':'move');
+  moveUsed=true;selected=null; validMoves=[]; pending=null; promoPending=null;arrows=[];
+  if(target&&target.crown){ finishGame(color); return; }
+  if(isCrownAttacked(board,other(color))&&cfg.opponent==='bot'){if(color===playerColor()) botSay('Шах!');else botSay('Шах тебе!');}
+  if(target&&(VAL[target.t]||0)>=500&&cfg.opponent==='bot'&&color===playerColor()) botSay('Где моя ладья?!');
+  updateUI();updateEval();
+  if((cardUsed&&moveUsed)||(moveUsed&&hands[color].length===0)) endTurn(color);
+}
+
+function endPlayerTurn(){if(!isHumanTurn()||gameOver) return;pending=null; selected=null; validMoves=[]; promoPending=null;arrows=[];cardUsed=true; moveUsed=true;updateUI();endTurn(turnColor);}
+
+/* ============================== БОТ ============================== */
+function buildPlansFor(color){
+  const plans=[];const seen=new Set();
+  const add=(cardId,handIndex,action,key)=>{const k=cardId+':'+key;if(seen.has(k)) return;seen.add(k);plans.push({cardId,handIndex,action});};
+  const hand=hands[color];
+  for(let h=0;h<hand.length;h++){
+    const id=hand[h];
+    if(id==='sakrifice'){const rooks=findPieces(board,color,'R');const cand=[];for(const r of rooks){for(const d of getRookDestinations(board,r,color)){cand.push({r,d,hv:rookExplosionHeuristic(board,r,d,color)});}}cand.sort((a,c)=>c.hv-a.hv);for(const c of cand.slice(0,8)){add(id,h,{type:'sakrifice',rookIdx:c.r,destIdx:c.d},'s'+c.r+'-'+c.d);}}
+    else if(id==='vitti'){const ks=findPieces(board,color,'N').concat(findPieces(board,color,'A')).slice(0,2);const empties=emptyCells(board).filter(i=>isVittiDest(board,color,i)).sort((a,c)=>pstValue('N',color,c)-pstValue('N',color,a)).slice(0,5);for(const k of ks) for(const d of empties) add(id,h,{type:'vitti',knightIdx:k,destIdx:d},'v'+k+'-'+d);}
+    else if(id==='chingis'){const empties=emptyOwnHalf(board,color).sort((a,c)=>pstValue('N',color,c)-pstValue('N',color,a)).slice(0,3);if(empties.length) add(id,h,{type:'chingis',cells:empties},'c'+empties.join(','));}
+    else if(id==='peter'){const targets=nonCrownPieces(board,color).sort((a,c)=>(VAL[board[c].t]||0)-(VAL[board[a].t]||0)).slice(0,5);for(const t of targets) add(id,h,{type:'peter',targetIdx:t},'p'+t);}
+    else if(id==='fischer'){const enemy=other(color);const targets=[];for(let i=0;i<64;i++){const p=board[i];if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)) targets.push(i);}targets.sort((a,c)=>VAL[board[c].t]-VAL[board[a].t]);for(const t of targets.slice(0,2)) add(id,h,{type:'fischer',roll:'ate',targetIdx:t},'fa'+t);const budget=capturedBudget[color]||0;const pts=['Q','R','B','N','P'];for(const pt of pts){const cost=COST[pt]||0;if(budget<cost) continue;const empties=emptyCells(board).filter(i=>isMakeDest(board,color,i)).sort((a,c)=>pstValue(pt==='P'?'P':pt,color,c)-pstValue(pt==='P'?'P':pt,color,a)).slice(0,2);for(const t of empties) add(id,h,{type:'fischer',roll:'make',pieceType:pt,targetIdx:t},'fm'+pt+t);}}
+    else if(id==='paralysis'){const enemy=other(color);const targets=[];for(let i=0;i<64;i++){const p=board[i];if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)&&!(p.frozen>0)) targets.push(i);}targets.sort((a,c)=>VAL[board[c].t]-VAL[board[a].t]);for(const t of targets.slice(0,3)) add(id,h,{type:'paralysis',targetIdx:t},'z'+t);}
+    else if(id==='fried'){const zones=getValidFriedTopLefts(color);const enemy=other(color);const scored=zones.map(z=>{let s=0;for(const i of getFriedCells(z)){const p=board[i];if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)) s+=VAL[p.t]||0;}return {z,s};}).sort((a,c)=>c.s-a.s).slice(0,3);for(const {z,s} of scored) if(s>0) add(id,h,{type:'fried',topLeftIdx:z},'f'+z);}
+    else if(id==='enpassant'){const cands=[];for(let i=0;i<64;i++){const p=board[i];if(!p||p.c!==color||p.t!=='P') continue;for(const t of getEnPassantTargets(board,i,color)){cands.push({p:i,t,score:(VAL[board[t].t]||0)+(board[t].crown?10000:0)});}}cands.sort((a,c)=>c.score-a.score);for(const c of cands.slice(0,3)) add(id,h,{type:'enpassant',pawnIdx:c.p,targetIdx:c.t},'e'+c.p+'-'+c.t);}
+    else if(id==='bongcloud'){add(id,h,{type:'bongcloud'},'b');}
+    else if(id==='russianCastle'){const rooks=findPieces(board,color,'R').slice(0,2);const others=nonCrownPieces(board,color).filter(i=>!(board[i].t==='R'&&rooks.includes(i))).slice(0,3);for(const r of rooks) for(const q of others) add(id,h,{type:'russianCastle',rookIdx:r,pieceIdx:q},'rc'+r+'-'+q);}
+    else if(id==='chatgpt'){const act=buildChatGptAction(board,color);if(act) add(id,h,act,'gpt');}
+    else if(id==='tal'){const pieces=nonCrownPieces(board,color).sort((a,c)=>(VAL[board[a].t]||0)-(VAL[board[c].t]||0)).slice(0,2);for(const t of pieces) add(id,h,{type:'tal',targetIdx:t},'t'+t);}
+    else if(id==='blunder'){const enemy=other(color);const targets=[];for(let i=0;i<64;i++){const p=board[i];if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)&&!p.curse) targets.push(i);}if(targets.length){targets.sort((a,c)=>VAL[board[c].t]-VAL[board[a].t]);add(id,h,{type:'blunder',targetIdx:targets[0]},'bl');}}
+    else if(id==='magnus'){add(id,h,{type:'magnus'},'mg');}
+    else if(id==='tornAce'){const enemy=other(color);const targets=[];for(let i=0;i<64;i++){const p=board[i];if(p&&p.c===enemy&&!p.crown&&!(p.shield>0)) targets.push(i);}targets.sort((a,c)=>VAL[board[c].t]-VAL[board[a].t]);for(const t of targets.slice(0,3)) add(id,h,{type:'tornAce',targetIdx:t},'ta'+t);}
+  }
+  return plans;
+}
+
+function chooseCardPlan(color){
+  if(!hands[color].length) return null;const plans=buildPlansFor(color);if(!plans.length) return null;
+  let bestPlan=null, bestScore=-INF;
+  for(const plan of plans){const b2=cloneBoard(board);const res=applyCardEffect(b2,color,plan.action,{simulate:true,budget:capturedBudget[color]});if(res.capturedCrown) return plan;const best=findBestMove(b2,color,2,null);let sc=best.score;if(sc<=-INF/2) sc=-INF/2;sc-=5;if(plan.action.type==='tal') sc+=150;if(plan.action.type==='magnus') sc+=40;if(plan.action.type==='blunder') sc+=25;if(sc>bestScore){bestScore=sc;bestPlan=plan;}}
+  const noCard=findBestMove(board,color,3,ep);if(bestPlan&&bestScore>noCard.score) return bestPlan;return null;
+}
+
+function executeAiPlan(plan,aiColor){
+  const color=aiColor;const enemy=other(color);const id=plan.cardId;const hi=plan.handIndex;
+  if(hands[color][hi]===id) hands[color].splice(hi,1);else { const i=hands[color].indexOf(id); if(i>=0) hands[color].splice(i,1); }
+  if(cfg.cards==='every') hands[color].push(drawCard(decks[color]));
+  const info=applyCardEffect(board,color,plan.action,{enemyHand:hands[enemy],simulate:false,budget:capturedBudget[color]});
+  if(info.capturedValue) capturedBudget[color]+=info.capturedValue;if(info.cost) capturedBudget[color]-=info.cost;
+  animateAction(color,plan.action,info);playSound('card');botReactToEnemyCard(id);log('Соперник сыграл карту: '+CARD_DEFS[id].title);updateUI();updateEval();
+  if(info.capturedCrown||findCrown(board,enemy)<0){ finishGame(color); return; }
+}
+
+function executeAiMove(m,aiColor){
+  const color=aiColor;const enemy=other(color);
+  const scoreBefore = evaluate(board);
+  const moved=board[m.from];const target=board[m.to];const wasCurse=!!(moved&&moved.curse);
+  makeMove(board,m);lastMove={from:m.from,to:m.to};
+  if(m.double){const midRow=((m.from>>3)+(m.to>>3))/2;ep={target:midRow*8+(m.to&7),pawnSq:m.to,by:color};}
+  if(target) capturedBudget[color]+=pieceCost(target);if(wasCurse) capturedBudget[other(color)]+=pieceCost(moved);
+  
+  lastMoveQuality = getMoveQuality(scoreBefore, evaluate(board), color);
+  
+  spawnBurstAtIdx(m.to,'#81b64c',12);if(target) spawnBurstAtIdx(m.to,'#ffb070',10);if(m.promo) spawnTextAtIdx(m.to,'ФЕРЗЬ!','#f5f682',15);
+  if(moved&&moved.t==='A'){spawnBurstAtIdx(m.to,'#2ec4b6',26);spawnTextAtIdx(m.to,'BRILLIANT!!','#2ec4b6',18);}
+  if(wasCurse){spawnBurstAtIdx(m.to,'#ff5a5a',20);spawnTextAtIdx(m.to,'??','#ff5a5a',18);botSay('?? Что это было?');}
+  playSound(target?'capture':'move');
+  if(target&&target.crown){ finishGame(color); return; }
+  if(isCrownAttacked(board,enemy)) botSay('Шах!');
+  if(Math.random()<0.25) botSay(['Твой ход.','Интересно...','Неплохо.','Посмотрим.'][Math.floor(Math.random()*4)]);
+  log('Соперник сделал ход.');updateUI();updateEval();
+}
+
+function aiTurn(aiColor){
+  if(gameOver) return;const color=aiColor;const rid=runId;const plan=chooseCardPlan(color);
+  const finishWithMove=(talFlag)=>{const best=findBestMove(board,color,3,ep);if(best.move){executeAiMove(best.move,color);if(gameOver) return;if(talFlag){setTimeout(()=>{if(rid!==runId||gameOver) return;const b2=findBestMove(board,color,3,ep);if(b2.move){ executeAiMove(b2.move,color); if(gameOver) return; }endTurn(color);},260);}else{endTurn(color);}}else endTurn(color);};
+  if(plan){setTimeout(()=>{if(rid!==runId||gameOver) return;executeAiPlan(plan,color);if(gameOver) return;const talFlag=plan.action.type==='tal';setTimeout(()=>{if(rid!==runId||gameOver) return;finishWithMove(talFlag);},260);},280);}
+  else{setTimeout(()=>{if(rid!==runId||gameOver) return;finishWithMove(false);},280);}
+}
+
+/* ============================== ХОД ИГРЫ ============================== */
+function startTurn(color){
+  turnColor=color;cardUsed=false; moveUsed=false;pending=null; selected=null; validMoves=[]; promoPending=null;arrows=[];
+  for(let i=0;i<64;i++){const p=board[i];if(p&&p.c===color&&p.shield>0) p.shield--;}
+  personalTurns[color]++;
+  if(cfg.cards==='every'){refillTo3(color);}else if(personalTurns[color]%5===0){grantWave(color);sysChat(colorName(color)+': новая волна карт!');}
+  updateUI();updateEval();
+  if(cfg.opponent==='bot'&&color===botColor()){const rid=runId;setTimeout(()=>{if(rid!==runId||gameOver) return;aiTurn(color);},350);}
+  else{if(cfg.opponent==='hotseat') sysChat('Ход: '+colorName(color));log('Ход: '+colorName(color)+'.');}
+}
+
+function endTurn(color){
+  for(let i=0;i<64;i++){const p=board[i];if(p&&p.c===color&&p.frozen>0) p.frozen--;if(p&&p.c===color&&p.sleep>0) p.sleep--;}
+  processBurns(color);if(gameOver) return;if(ep&&ep.by===other(color)) ep=null;updateEval();updateUI();startTurn(other(color));
+}
+
+function processBurns(color){
+  for(let bi=burns.length-1;bi>=0;bi--){const burn=burns[bi];if(burn.trigger!==color) continue;for(const i of burn.cells){const p=board[i];if(p&&!p.crown&&!(p.shield>0)){if(burn.owner!==undefined) capturedBudget[burn.owner]+=pieceCost(p);spawnBurstAtIdx(i,'#ff7a1a',20);spawnTextAtIdx(i,'СГОРЕЛ','#ff9a3a',13);board[i]=null;}}burns.splice(bi,1);}
+}
+
+function finishGame(winner){
+  gameOver=true;turnColor='none';pending=null; selected=null; validMoves=[]; promoPending=null;
+  const overlay=document.getElementById('overlay');
+  if(cfg.opponent==='hotseat'){document.getElementById('overlayTitle').textContent='ПОБЕДА: '+colorName(winner).toUpperCase()+'!';document.getElementById('overlaySub').textContent='Носитель Короны повержен.';}
+  else{document.getElementById('overlayTitle').textContent=winner===playerColor()?'ПОБЕДА!':'ПОРАЖЕНИЕ';document.getElementById('overlaySub').textContent='Носитель Короны повержен.';}
+  overlay.classList.remove('hidden');
+  if(cfg.opponent==='bot'){botSay(winner===playerColor()?'GG, изи.':'Ты проиграл. Бывает.');}else{sysChat('Игра окончена.');}
+  updateUI();
+}
+
+function restartGame(){
+  runId++;gameOver=false;cardUsed=false; moveUsed=false;turnColor='w';initBoard();
+  decks.w=buildDeck();decks.b=buildDeck();hands.w=[]; hands.b=[];personalTurns={w:0,b:0};capturedBudget={w:0,b:0};
+  selected=null; validMoves=[]; pending=null; promoPending=null;lastMove=null; lastMoveQuality=null; particles=[]; texts=[]; burns=[]; ep=null;
+  arrows=[]; arrowDraw=null; arrowMode=false;
+  const ab=document.getElementById('arrowBtn'); if(ab) ab.classList.remove('active');const pab=document.getElementById('pcArrowBtn'); if(pab) pab.classList.remove('active');
+  chatMessages=[]; renderChat();evalScore=0; evalDisplay=0;logText='Партия началась.';
+  document.getElementById('overlay').classList.add('hidden');log('Партия началась.');
+  if(cfg.opponent==='bot') botSay('Привет. Готов сразиться?');else sysChat('Игра на одном устройстве. Поле не переворачивается.');
+  startTurn('w');
+}
+
+/* ============================== МЕНЮ / ВИД ============================== */
+function updateMenuUI(){
+  document.getElementById('optBot').classList.toggle('active',menuSel.opponent==='bot');
+  document.getElementById('optHot').classList.toggle('active',menuSel.opponent==='hotseat');
+  const ow=document.getElementById('optWhite');const ob=document.getElementById('optBlack');
+  if(ow) ow.classList.toggle('active',menuSel.side==='w');if(ob) ob.classList.toggle('active',menuSel.side==='b');
+  document.getElementById('optEvery').classList.toggle('active',menuSel.cards==='every');
+  document.getElementById('optWave').classList.toggle('active',menuSel.cards==='wave');
+  const ol=document.getElementById('optLaptop');const op=document.getElementById('optPhone');
+  if(ol) ol.classList.toggle('active',cfg.layout==='laptop');if(op) op.classList.toggle('active',cfg.layout==='phone');
+  document.getElementById('menuHint').textContent=menuSel.cards==='wave'?'Волнами: карты приходят на 5-м личном ходу, тратятся без восполнения и на 10-м (и т.д.) полностью заменяются новыми.' :'Каждый ход: в начале своего хода рука добирается до 3 карт, 1 карта + 1 ход фигурой.';
+}
+function setMenu(key,val){menuSel[key]=val;updateMenuUI();}
+function openMenu(){updateMenuUI();document.getElementById('menuOverlay').classList.remove('hidden');}
+function startFromMenu(){cfg.opponent=menuSel.opponent;cfg.cards=menuSel.cards;cfg.side=menuSel.side;document.getElementById('menuOverlay').classList.add('hidden');restartGame();}
+function applyLayout(){const isPhone=cfg.layout==='phone';document.body.classList.toggle('phone-mode',isPhone);document.body.classList.toggle('laptop-mode',!isPhone);const btn=document.getElementById('layoutBtn');if(btn) btn.textContent=isPhone?'📱 Телефон':'💻 Ноутбук';updateUI();}
+function toggleLayout(){cfg.layout=cfg.layout==='phone'?'laptop':'phone';applyLayout();updateMenuUI();}
+function setLayout(val){cfg.layout=val;applyLayout();updateMenuUI();}
+
+/* ============================== АНИМАЦИИ И ЭФФЕКТЫ ============================== */
+function animateAction(color,action,info){
+  if(action.type==='sakrifice'){if(info.rookIdx!=null) spawnBurstAtIdx(info.rookIdx,'#ff5050',20);if(info.destIdx!=null){spawnBurstAtIdx(info.destIdx,'#ffb070',28);spawnTextAtIdx(info.destIdx,'БАБАХ!','#ffb070',14);}for(const i of (info.cells||[])) spawnBurstAtIdx(i,'#ff7a30',14);}
+  else if(action.type==='vitti'){if(info.from!=null) spawnBurstAtIdx(info.from,'#2ec4b6',20);if(info.to!=null){spawnBurstAtIdx(info.to,'#7dffb0',30);spawnTextAtIdx(info.to,'ALIEN + ЩИТ','#7dffb0',14);}}
+  else if(action.type==='chingis'){for(const i of (info.cells||[])) spawnBurstAtIdx(i,'#ffb070',16);if(info.cells&&info.cells.length) spawnTextAtIdx(info.cells[0],'ОРДА!','#ffb070',15);}
+  else if(action.type==='peter'){if(info.oldIdx!=null){spawnBurstAtIdx(info.oldIdx,'#ffa070',12);spawnTextAtIdx(info.oldIdx,'БЕЗ КОРОНЫ','#ffa070',12);}if(info.targetIdx!=null){spawnBurstAtIdx(info.targetIdx,'#f5f682',30);spawnTextAtIdx(info.targetIdx,'КОРОНА!','#f5f682',15);}}
+  else if(action.type==='fischer'){const map={ate:'I ATE CHESS',make:'I MAKE CHESS'};const col=action.roll==='ate'?'#ff8080':'#7ab8ff';if(info.targetIdx!=null){spawnBurstAtIdx(info.targetIdx,col,28);spawnTextAtIdx(info.targetIdx,map[action.roll]||'I HATE CHESS',col,14);}}
+  else if(action.type==='paralysis'){if(info.targetIdx!=null){spawnBurstAtIdx(info.targetIdx,'#7ad8ff',24);spawnTextAtIdx(info.targetIdx,'❄ ЗАМОРОЗКА','#7ad8ff',13);}}
+  else if(action.type==='fried'){for(const i of (info.cells||[])) spawnBurstAtIdx(i,'#ff7a1a',18);if(info.topLeft!=null) spawnTextAtIdx(info.topLeft,'ЖАРЕНАЯ ПЕЧЁНКА','#ff9a3a',13);}
+  else if(action.type==='enpassant'){if(info.targetIdx!=null){spawnBricksAtIdx(info.targetIdx);spawnTextAtIdx(info.targetIdx,'EN PASSANT!','#d9a066',14);}}
+  else if(action.type==='bongcloud'){if(info.to!=null) spawnTextAtIdx(info.to,'BONGCLOUD','#d0d0ff',14);for(const i of (info.shielded||[])) spawnBurstAtIdx(i,'#7be0ff',10);}
+  else if(action.type==='russianCastle'){if(info.rookIdx!=null) spawnBurstAtIdx(info.rookIdx,'#ffffff',16);if(info.pieceIdx!=null) spawnBurstAtIdx(info.pieceIdx,'#ffffff',16);}
+  else if(action.type==='chatgpt'){if(info.to!=null){spawnBurstAtIdx(info.to,'#b07aff',30);spawnTextAtIdx(info.to,'AI MOVE','#b07aff',15);}if(info.from!=null) spawnBurstAtIdx(info.from,'#b07aff',14);}
+  else if(action.type==='tal'){if(info.targetIdx!=null){spawnBurstAtIdx(info.targetIdx,'#ff4040',26);spawnTextAtIdx(info.targetIdx,'ЖЕРТВА ТАЛЯ!','#ff8080',14);}}
+  else if(action.type==='blunder'){if(info.targetIdx!=null){spawnBurstAtIdx(info.targetIdx,'#ff5a5a',18);spawnTextAtIdx(info.targetIdx,'?? ПРОКЛЯТИЕ','#ff5a5a',13);}}
+  else if(action.type==='magnus'){if(info.pawnIdx!=null){spawnBurstAtIdx(info.pawnIdx,'#f5f682',22);spawnTextAtIdx(info.pawnIdx,'КОНЬ!','#f5f682',15);}spawnText(240,60,'МАГНУС ОПОЗДАЛ','#f5f682',18);}
+  else if(action.type==='tornAce'){if(info.targetIdx!=null){spawnBurstAtIdx(info.targetIdx,'#ff9ad5',26);spawnTextAtIdx(info.targetIdx,'РВАНЫЙ ТУЗ!','#ff9ad5',14);}}
+}
+
+function spawnBurst(x,y,color,count){count=count||12;for(let i=0;i<count;i++){const ang=Math.random()*Math.PI*2;const spd=1+Math.random()*4;particles.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,life:1,color,brick:false});}}
+function spawnBurstAtIdx(i,color,count){const c=idxCenter(i);spawnBurst(c.x,c.y,color,count);}
+function spawnBricksAtIdx(i){const c=idxCenter(i);for(let k=0;k<18;k++){const ang=Math.random()*Math.PI*2;const spd=1+Math.random()*3.5;particles.push({x:c.x+(Math.random()-0.5)*20,y:c.y+(Math.random()-0.5)*20,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-1,life:1,color:'#b5651d',brick:true});}}
+function spawnText(x,y,text,color,size){texts.push({x,y,text,color:color||'#fff',size:size||16,life:1});}
+function spawnTextAtIdx(i,text,color,size){const c=idxCenter(i);spawnText(c.x,c.y-8,text,color,size);}
+function updateEffects(){
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx; p.y+=p.vy;p.vx*=0.96; p.vy*=0.96;if(p.brick) p.vy+=0.18;p.life-=0.025;if(p.life<=0) particles.splice(i,1);}
+  for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.y-=0.5;t.life-=0.014;if(t.life<=0) texts.splice(i,1);}
+}
+
+/* ============================== ОТРИСОВКА ============================== */
+const LIGHT='#ebecd0', DARK='#739552';
+
+function drawCrown(cx,cy){
+  ctx.save();ctx.fillStyle='#ffd700';ctx.strokeStyle='#7a5c00';ctx.lineWidth=1.5;ctx.beginPath();
+  ctx.moveTo(cx-9,cy-26);ctx.lineTo(cx-11,cy-37);ctx.lineTo(cx-4,cy-31);ctx.lineTo(cx,cy-39);
+  ctx.lineTo(cx+4,cy-31);ctx.lineTo(cx+11,cy-37);ctx.lineTo(cx+9,cy-26);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+}
+
+function drawPiece(i,p){
+  const s=sqScreen(i);const cx=s.cx;const cy=s.cy+3;ctx.textAlign='center';ctx.textBaseline='middle';
+  if(p.variant==='made'){ctx.save();ctx.shadowColor='rgba(90,180,255,.95)';ctx.shadowBlur=16;ctx.strokeStyle='rgba(120,190,255,.95)';ctx.lineWidth=3;ctx.beginPath(); ctx.arc(cx,cy-2,27,0,Math.PI*2); ctx.stroke();ctx.restore();}
+  if(p.variant==='magnus'){ctx.strokeStyle='rgba(245,246,130,.9)'; ctx.lineWidth=3;ctx.beginPath(); ctx.arc(cx,cy-2,27,0,Math.PI*2); ctx.stroke();}
+  if(p.variant==='ai'){ctx.strokeStyle='rgba(176,122,255,.9)'; ctx.lineWidth=3;ctx.beginPath(); ctx.arc(cx,cy-2,27,0,Math.PI*2); ctx.stroke();}
+  if(p.shield>0){ctx.beginPath();ctx.arc(cx,cy-2,28,0,Math.PI*2);ctx.strokeStyle='rgba(123,224,255,.9)';ctx.lineWidth=3;ctx.stroke();}
+  if(p.frozen>0){ctx.beginPath();ctx.arc(cx,cy,27,0,Math.PI*2);ctx.fillStyle='rgba(120,210,255,.32)';ctx.fill();ctx.font='700 14px "Segoe UI",Arial';ctx.fillStyle='#bfeaff';ctx.fillText('❄',cx+17,cy-15);}
+  if(p.sleep>0){ctx.font='700 14px "Segoe UI",Arial';ctx.fillStyle='#e0d0ff';ctx.fillText('zZ',cx+17,cy+15);}
+
+  const drawn=drawPieceSprite(p,cx,cy);
+
+  if(!drawn){
+    if(p.t==='A'){ctx.font='700 52px "Segoe UI Symbol","Arial Unicode MS","DejaVu Sans",serif';ctx.lineWidth=3;ctx.strokeStyle='#0d3b1e';ctx.fillStyle=p.c==='w'?'#8dffb8':'#2fbf5f';ctx.strokeText('♞',cx,cy);ctx.fillText('♞',cx,cy);}
+    else{const sym=SYM[p.c][p.t];ctx.font='700 54px "Segoe UI Symbol","Arial Unicode MS","DejaVu Sans",serif';if(p.c==='w'){ctx.lineWidth=3;ctx.strokeStyle='#1c1c1c';ctx.fillStyle='#fbfbfb';ctx.strokeText(sym,cx,cy);ctx.fillText(sym,cx,cy);}else{ctx.lineWidth=2;ctx.strokeStyle='#111';ctx.fillStyle='#2e2e2e';ctx.strokeText(sym,cx,cy);ctx.fillText(sym,cx,cy);}}
+  }
+
+  if(p.t==='A' || p.variant==='alien'){
+    ctx.save();const col=p.c==='w'?'#8dffb8':'#2fbf5f';ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();
+    ctx.moveTo(cx-10,cy-17); ctx.lineTo(cx-15,cy-31);ctx.moveTo(cx+10,cy-17); ctx.lineTo(cx+15,cy-31);ctx.stroke();
+    ctx.fillStyle='#c77dff';ctx.beginPath(); ctx.arc(cx-15,cy-33,4,0,Math.PI*2); ctx.fill();ctx.beginPath(); ctx.arc(cx+15,cy-33,4,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(199,125,255,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx-15,cy-33,6.5,0,Math.PI*2);ctx.arc(cx+15,cy-33,6.5,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+
+  if(p.crown) drawCrown(cx,cy);
+  if(p.curse){ctx.font='800 13px "Segoe UI",Arial';ctx.fillStyle='#ff5a5a';ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=3;ctx.strokeText('??',cx+16,cy+18);ctx.fillText('??',cx+16,cy+18);}
+  if(p.variant==='orda'){ctx.font='700 16px "Segoe UI",Arial';ctx.fillStyle='#ffcf8a';ctx.fillText('🏹',cx-19,cy-19);}
+  if(p.variant==='torn'){ctx.font='700 14px "Segoe UI",Arial';ctx.fillStyle='#ff9ad5';ctx.fillText('🃏',cx+18,cy-18);}
+  if(p.variant==='exking'){ctx.font='700 13px "Segoe UI",Arial';ctx.fillStyle='#c9c7c4';ctx.fillText('♔',cx-19,cy-19);}
+}
+
+function drawArrowSq(from,to,color){
+  const a=idxCenter(from);const b=idxCenter(to);const dx=b.x-a.x, dy=b.y-a.y;const len=Math.hypot(dx,dy);if(len<8) return;
+  const ux=dx/len, uy=dy/len;const endX=b.x-ux*12, endY=b.y-uy*12;
+  ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(endX,endY);ctx.stroke();
+  const head=14;const px=-uy, py=ux;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(endX+px*head, endY+py*head);ctx.lineTo(endX-px*head, endY-py*head);ctx.closePath();ctx.fill();ctx.restore();
+}
+
+function draw(){
+  const flip=boardFlipped();
+  for(let sy=0;sy<8;sy++){for(let sx=0;sx<8;sx++){ctx.fillStyle=((sx+sy)%2===0)?LIGHT:DARK;ctx.fillRect(sx*CELL,sy*CELL,CELL,CELL);}}
+  ctx.font='700 11px "Segoe UI",Arial,sans-serif';
+  for(let sx=0;sx<8;sx++){const file=flip?7-sx:sx;const light=((sx+7)%2===0);ctx.fillStyle=light?DARK:LIGHT;ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(String.fromCharCode(97+file),sx*CELL+CELL-4,8*CELL-4);}
+  for(let sy=0;sy<8;sy++){const rank=flip?sy+1:8-sy;const light=(sy%2===0);ctx.fillStyle=light?DARK:LIGHT;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(String(rank),4,sy*CELL+4);}
+  if(lastMove){for(const sq of [lastMove.from,lastMove.to]){const s=sqScreen(sq);ctx.fillStyle='rgba(255,255,51,0.35)';ctx.fillRect(s.x,s.y,CELL,CELL);}}
+  if(selected!==null){const s=sqScreen(selected);ctx.fillStyle='rgba(255,255,51,0.55)';ctx.fillRect(s.x,s.y,CELL,CELL);}
+  for(const m of validMoves){const s=sqScreen(m.to);const cx=s.cx, cy=s.cy;if(m.bad){ctx.strokeStyle='rgba(255,60,60,0.9)';ctx.lineWidth=4;ctx.beginPath(); ctx.arc(cx,cy,CELL*0.38,0,Math.PI*2); ctx.stroke();ctx.beginPath();ctx.moveTo(cx-7,cy-7); ctx.lineTo(cx+7,cy+7);ctx.moveTo(cx+7,cy-7); ctx.lineTo(cx-7,cy+7);ctx.stroke();}else if(board[m.to]){ctx.strokeStyle='rgba(0,0,0,0.18)';ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,CELL*0.4,0,Math.PI*2);ctx.stroke();}else{ctx.fillStyle='rgba(0,0,0,0.16)';ctx.beginPath();ctx.arc(cx,cy,11,0,Math.PI*2);ctx.fill();}}
+  const now=performance.now();
+  for(const burn of burns){const pulse=0.35+0.22*Math.sin(now/140);for(const i of burn.cells){const s=sqScreen(i);ctx.fillStyle=`rgba(255,110,20,${pulse})`;ctx.fillRect(s.x,s.y,CELL,CELL);ctx.strokeStyle='rgba(255,180,80,.8)';ctx.lineWidth=2;ctx.strokeRect(s.x+2,s.y+2,CELL-4,CELL-4);}}
+  if(pending&&turnColor!=='none'){const targets=getPendingTargets(turnColor);const pulse=0.55+0.35*Math.sin(now/160);for(const i of targets){const s=sqScreen(i);ctx.strokeStyle=`rgba(129,182,76,${pulse})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(s.cx,s.cy,CELL*0.42,0,Math.PI*2);ctx.stroke();}if(pending.cardId==='chingis'&&pending.cells){for(const i of pending.cells){const s=sqScreen(i);ctx.fillStyle='rgba(129,182,76,.45)';ctx.fillRect(s.x,s.y,CELL,CELL);}}}
+  if(!gameOver){for(const c of ['w','b']){const ci=findCrown(board,c);if(ci>=0&&isAttacked(board,ci,other(c))){const s=sqScreen(ci);ctx.strokeStyle='rgba(255,60,60,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(s.cx,s.cy,CELL*0.44,0,Math.PI*2);ctx.stroke();}}}
+  for(let i=0;i<64;i++){if(board[i]) drawPiece(i,board[i]);}
+  
+  // Рисуем кружок оценки хода как на chess.com
+  if (lastMoveQuality && lastMove) {
+    const s = sqScreen(lastMove.to);
+    const cx = s.x + CELL - 14;
+    const cy = s.y + 14;
+    const r = 11;
+    
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = lastMoveQuality.color;
+    ctx.fill();
+    
+    ctx.fillStyle = (lastMoveQuality.class === 'inaccuracy') ? '#000' : '#fff';
+    ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lastMoveQuality.text, cx, cy + 1);
+  }
+
+  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;if(p.brick){ctx.fillRect(p.x-4,p.y-2,8,5);}else{ctx.beginPath();ctx.arc(p.x,p.y,3.5*p.life,0,Math.PI*2);ctx.fill();}}
+  ctx.globalAlpha=1;
+  for(const ar of arrows) drawArrowSq(ar.from,ar.to,'rgba(255,170,0,0.75)');
+  if(arrowDraw&&arrowDraw.from!==arrowDraw.to) drawArrowSq(arrowDraw.from,arrowDraw.to,'rgba(255,210,80,0.85)');
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const t of texts){ctx.globalAlpha=Math.max(0,t.life);ctx.font=`800 ${t.size}px "Segoe UI",Arial,sans-serif`;ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,0.65)';ctx.strokeText(t.text,t.x,t.y);ctx.fillStyle=t.color;ctx.fillText(t.text,t.x,t.y);}
+  ctx.globalAlpha=1;
+}
+
+/* ============================== EVAL BAR И КЛИКИ ============================== */
+function updateEval(){if(gameOver) return;evalScore=evaluate(board);}
+function updateEvalBar(){
+  evalDisplay+=(evalScore-evalDisplay)*0.12;const p=50+50*Math.tanh(evalDisplay/600);
+  const w=document.getElementById('evalWhite');const bl=document.getElementById('evalBlack');
+  if(w) w.style.height=p+'%';if(bl) bl.style.height=(100-p)+'%';
+  const num=document.getElementById('evalNum');
+  if(num){if(gameOver) num.textContent='—';else if(Math.abs(evalDisplay)>5000) num.textContent=(evalDisplay>0?'+M':'-M');else num.textContent=(evalDisplay>=0?'+':'')+(evalDisplay/100).toFixed(1);}
+}
+
+function eventSquare(e){
+  const rect=canvas.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(canvas.width/rect.width);
+  const my=(e.clientY-rect.top)*(canvas.height/rect.height);
+  let x=Math.floor(mx/CELL);let y=Math.floor(my/CELL);
+  if(x<0||x>=8||y<0||y>=8) return -1;
+  if(boardFlipped()){ x=7-x; y=7-y; }
+  return y*8+x;
+}
+
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',e=>{
+  if(gameOver) return;const isRight=e.button===2;const wantArrow=isRight||e.shiftKey||arrowMode;
+  if(!wantArrow) return;const idx=eventSquare(e);if(idx<0) return;
+  arrowDraw={from:idx,to:idx,pointerId:e.pointerId};suppressClick=true;
+  try{canvas.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();
+});
+canvas.addEventListener('pointermove',e=>{if(!arrowDraw||e.pointerId!==arrowDraw.pointerId) return;const idx=eventSquare(e);if(idx>=0) arrowDraw.to=idx;e.preventDefault();});
+canvas.addEventListener('pointerup',e=>{
+  if(!arrowDraw||e.pointerId!==arrowDraw.pointerId) return;const idx=eventSquare(e);if(idx>=0) arrowDraw.to=idx;
+  if(arrowDraw.from!==arrowDraw.to){arrows.push({from:arrowDraw.from,to:arrowDraw.to});}else{arrows=[];}
+  arrowDraw=null;setTimeout(()=>{suppressClick=false;},0);e.preventDefault();
+});
+canvas.addEventListener('pointercancel',e=>{arrowDraw=null;suppressClick=false;});
+canvas.addEventListener('click',e=>{if(suppressClick){ suppressClick=false; return; }if(gameOver||!isHumanTurn()) return;const idx=eventSquare(e);if(idx<0) return;handleBoardClick(idx);});
+document.getElementById('endTurnBtn').addEventListener('click',()=>{endPlayerTurn();});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter') return;const menu=document.getElementById('menuOverlay');if(menu&&!menu.classList.contains('hidden')) return;if(gameOver||!isHumanTurn()) return;if(pending||promoPending) return;e.preventDefault();endPlayerTurn();});
+
+/* ============================== ЦИКЛ ============================== */
+function loop(){updateEffects();draw();updateEvalBar();requestAnimationFrame(loop);}
+
+/* ============================== СТАРТ ============================== */
+updateMenuUI();restartGame();applyLayout();openMenu();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
